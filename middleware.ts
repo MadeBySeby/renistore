@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { locales, defaultLocale } from "./i18n/config";
+import { studioPath, studioPaths } from "./app/(studio)/_lib/locales";
 
 const intlMiddleware = createMiddleware({
   locales,
@@ -11,7 +12,10 @@ const intlMiddleware = createMiddleware({
   localePrefix: "always",
 });
 
-const studioPages = new Set(["/", "/portfolio", "/about", portfolioPath]);
+const studioPages = new Set<string>([...studioPaths, portfolioPath]);
+const georgianStudioPages = new Map<string, string>(
+  studioPaths.map((path) => [studioPath("ka", path), path === "/" ? "/studio-ka" : `/studio-ka${path}`]),
+);
 
 function redirectTo(request: NextRequest, pathname: string) {
   const url = request.nextUrl.clone();
@@ -25,6 +29,19 @@ export async function middleware(request: NextRequest) {
   const isPortfolioHost = !basePath && hostname === portfolioHost;
 
   if (isPortfolioHost && studioPages.has(pathname)) return NextResponse.next();
+
+  // /ka already belongs to Renistore on its own host. Rewrite only studio URLs on madebyseby.com.
+  const georgianStudioPage = georgianStudioPages.get(pathname);
+  if (georgianStudioPage) {
+    if (!isPortfolioHost) return NextResponse.next();
+    const url = request.nextUrl.clone();
+    url.pathname = georgianStudioPage;
+    return NextResponse.rewrite(url);
+  }
+
+  if (isPortfolioHost && /^\/studio-ka(?:\/|$)/.test(pathname)) {
+    return redirectTo(request, pathname.replace(/^\/studio-ka/, "/ka"));
+  }
 
   // The Netlify proxy doesn't run the target deploy's edge middleware.
   const mount = isPortfolioHost && pathname.startsWith(`${portfolioPath}/`) ? portfolioPath : "";
@@ -82,6 +99,11 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/",
+    "/ka",
+    "/ka/portfolio",
+    "/ka/portfolio/mafia",
+    "/ka/skills",
+    "/ka/about",
     "/(en|ka)/(dashboard|profile|login|signup)/:path*",
     "/((?!api|_next|favicon.ico|en(?:/|$)|ka(?:/|$)|.*\\..*).*)",
   ],

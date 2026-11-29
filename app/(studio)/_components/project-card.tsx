@@ -1,33 +1,62 @@
 import Image from "next/image";
+import Link from "next/link";
+import { studioPath, type Locale } from "../_lib/locales";
 import type { Project } from "../_lib/projects";
+import { studioCopy } from "../_lib/studio-copy";
+import SkillList from "./skill-list";
 
 export default function ProjectCard({
   project,
+  locale,
   featured = false,
 }: {
   project: Project;
+  locale: Locale;
   featured?: boolean;
 }) {
+  const copy = studioCopy[locale];
+  const { image, link } = project;
+  const cardClass = [
+    "project-card",
+    featured && "project-card-featured",
+    !image && "project-card-text",
+    link && "page" in link && "project-card-detail",
+  ].filter(Boolean).join(" ");
+  const label = link && copy.actions[link.action];
+
   return (
-    <article className={featured ? "project-card project-card-featured" : "project-card"}>
-      <div className={`project-image project-image-${project.id}`}>
-        <Image
-          src={`/studio-assets/${project.id}.webp`}
-          {...project.image}
-          unoptimized
-        />
-      </div>
+    <article className={cardClass}>
+      {image && (
+        <div className={`project-image project-image-${project.id}`}>
+          <Image
+            src={`/studio-assets/${project.id}.webp`}
+            width={image.width}
+            height={image.height}
+            alt={image.alt[locale]}
+            unoptimized
+            preload={featured}
+          />
+        </div>
+      )}
       <div className="project-copy">
-        <p className="project-category">
-          {project.category}{project.status && ` · ${project.status}`}
-        </p>
+        <p className="project-category">{copy.types[project.category]}</p>
         <h3>{project.title}</h3>
-        <p>{project.description}</p>
-        {project.link && (
-          <a className="studio-link" href={project.link.href} aria-label={`${project.link.label} for ${project.title}`}>
-            {project.link.label}
-          </a>
+        <p>{project.description[locale]}</p>
+        {project.skills && (
+          <div className="project-skills">
+            <p>{copy.skillsUsed}</p>
+            <SkillList skills={project.skills} />
+          </div>
         )}
+        {link && ("page" in link ? (
+          <Link className="studio-link project-detail-link" href={studioPath(locale, link.page)}>
+            {label}
+          </Link>
+        ) : (
+          <a className="studio-link" href={typeof link.href === "string" ? link.href : link.href[locale]} aria-label={`${label} · ${project.title}`}>
+            {label}
+          </a>
+        ))}
       </div>
     </article>
   );

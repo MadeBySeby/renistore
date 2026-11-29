@@ -2,23 +2,35 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { navigationPaths, studioPath, studioPathFromUrl, type Locale } from "../_lib/locales";
+import { studioCopy } from "../_lib/studio-copy";
 
-const links = [
-  { href: "/", label: "Home" },
-  { href: "/portfolio", label: "Portfolio" },
-  { href: "/about", label: "About" },
-];
-
-export default function StudioNav() {
-  const path = usePathname();
+export default function StudioNav({ locale }: { locale: Locale }) {
+  const path = studioPathFromUrl(usePathname());
+  const copy = studioCopy[locale];
+  const otherLocale = locale === "en" ? "ka" : "en";
 
   return (
-    <nav className="studio-nav" aria-label="Main navigation">
-      {links.map(({ href, label }) => (
-        <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>
-          {label}
-        </Link>
-      ))}
-    </nav>
+    <>
+      <nav className="studio-nav" aria-label={copy.navigation}>
+        {navigationPaths.map((item) => (
+          <Link
+            key={item}
+            href={studioPath(locale, item)}
+            aria-current={path === item ? "page" : path.startsWith(`${item}/`) ? "location" : undefined}
+          >
+            {copy.nav[item]}
+          </Link>
+        ))}
+      </nav>
+      <Link
+        className="studio-language"
+        href={studioPath(otherLocale, path)}
+        lang={otherLocale}
+        hrefLang={otherLocale}
+      >
+        {otherLocale === "ka" ? "ქართული" : "English"}
+      </Link>
+    </>
   );
 }

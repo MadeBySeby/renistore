@@ -2,33 +2,36 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import StudioNav from "./_components/studio-nav";
-import "./studio.css";
+import { studioPath, type Locale } from "../_lib/locales";
+import { studioCopy } from "../_lib/studio-copy";
+import StudioNav from "./studio-nav";
+import "../studio.css";
 
-export const metadata: Metadata = {
+export const baseMetadata: Metadata = {
   metadataBase: new URL("https://madebyseby.com"),
   title: { default: "Made by Seby", template: "%s · Made by Seby" },
-  description: "Web and mobile projects by Dato Sebiskveradze.",
   icons: { icon: "/studio-assets/favicon.png" },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default function StudioLayout({ locale, children }: { locale: Locale; children: ReactNode }) {
+  const copy = studioCopy[locale];
+
   return (
-    <html lang="en">
+    <html lang={locale}>
       <body className="studio-body">
-        <a className="studio-skip" href="#main">Skip to content</a>
+        <a className="studio-skip" href="#main">{copy.skip}</a>
         <header className="studio-header studio-wrap">
-          <Link href="/" className="studio-brand" aria-label="BySeby home">
-            <Image src="/studio-assets/byseby-wordmark.png" alt="" width={1564} height={1107} unoptimized />
+          <Link href={studioPath(locale, "/")} className="studio-brand" aria-label={copy.brandHome}>
+            <Image src="/studio-assets/byseby-wordmark.png" alt="" width={1564} height={1107} loading="eager" unoptimized />
           </Link>
-          <StudioNav />
+          <StudioNav locale={locale} />
         </header>
         <main id="main" className="studio-main">{children}</main>
         <footer className="studio-footer studio-wrap">
           <span>Made by Seby</span>
           <div className="studio-footer-links">
             <a href="https://github.com/MadeBySeby">GitHub</a>
-            <a href="mailto:sebiskveradzed@gmail.com">Email</a>
+            <a href="mailto:sebiskveradzed@gmail.com">{copy.email}</a>
           </div>
         </footer>
       </body>

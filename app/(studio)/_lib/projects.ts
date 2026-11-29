@@ -1,76 +1,165 @@
+import type { Localized, StudioPath } from "./locales";
+import type { studioCopy } from "./studio-copy";
+
 export type Project = {
   id: string;
   title: string;
-  category: string;
-  status?: string;
-  description: string;
-  image: { width: number; height: number; alt: string };
-  link?: { href: string; label: string };
+  category: keyof typeof studioCopy.en.types;
+  description: Localized;
+  skills?: readonly string[];
+  image?: { width: number; height: number; alt: Localized };
+  link?: {
+    action: keyof typeof studioCopy.en.actions;
+  } & ({ href: string | Localized } | { page: StudioPath });
 };
 
 export const projects: readonly Project[] = [
   {
     id: "renistore",
     title: "Renistore",
-    category: "E-commerce",
-    description: "A bilingual streetwear store with a product catalog, checkout, and an admin dashboard.",
-    image: { width: 1120, height: 650, alt: "Renistore’s dark streetwear storefront" },
-    link: { href: "https://madebyseby.com/projects/renistore/en", label: "Visit store" },
+    category: "store",
+    description: {
+      en: "A bilingual streetwear store with a catalog, checkout, an admin dashboard, and AI price estimates.",
+      ka: "ქუჩის სტილის ტანსაცმლის ორენოვანი მაღაზია კატალოგით, შეკვეთის გაფორმებით, მართვის პანელითა და ფასის AI შეფასებით.",
+    },
+    skills: ["Next.js", "TypeScript", "Supabase"],
+    image: { width: 1120, height: 650, alt: { en: "Renistore’s dark storefront", ka: "Renistore-ის მაღაზიის მთავარი გვერდი" } },
+    link: {
+      href: { en: "https://madebyseby.com/projects/renistore/en", ka: "https://madebyseby.com/projects/renistore/ka" },
+      action: "store",
+    },
   },
   {
     id: "spy",
     title: "Spy",
-    category: "Mobile game",
-    description: "A Georgian and English pass-and-play party game. Read your secret card, answer carefully, and figure out who the spy is.",
-    image: { width: 912, height: 600, alt: "Spy artwork with six suspect cards, including one marked with a question mark" },
-    link: { href: "https://apps.apple.com/app/spy-georgian-party-game/id6794738958", label: "View on the App Store" },
+    category: "mobileGame",
+    description: {
+      en: "A Georgian and English pass-and-play party game. Read your secret card, answer carefully, and figure out who the spy is.",
+      ka: "ქართულ-ინგლისური წვეულების თამაში ერთი ტელეფონით. ნახე შენი ფარული ბარათი, ფრთხილად უპასუხე კითხვებს და გამოიცანი, ვინ არის ჯაშუში.",
+    },
+    skills: ["React Native", "Expo", "TypeScript"],
+    image: { width: 912, height: 600, alt: { en: "Spy artwork with six suspect cards", ka: "Spy-ის ილუსტრაცია ექვსი საეჭვო პერსონაჟის ბარათით" } },
+    link: { href: "https://apps.apple.com/app/spy-georgian-party-game/id6794738958", action: "appStore" },
   },
   {
     id: "warehouse-pda",
     title: "Warehouse PDA",
-    category: "Mobile app",
-    description: "An iOS app for Space Cargo warehouse staff to scan parcels and track where they’re stored.",
-    image: { width: 420, height: 843, alt: "Warehouse PDA’s parcel and shelf scanning screen" },
-    link: { href: "https://apps.apple.com/app/warehouse-pda/id6785885110", label: "View on the App Store" },
+    category: "mobile",
+    description: {
+      en: "An iOS app for SpaceCargo warehouse staff to scan parcels and track where they’re stored.",
+      ka: "iOS აპი SpaceCargo-ს საწყობის თანამშრომლებისთვის, რომლითაც ამანათებს ასკანერებენ და მათ ადგილმდებარეობას ამოწმებენ.",
+    },
+    skills: ["React Native", "Expo", "REST APIs"],
+    image: { width: 420, height: 843, alt: { en: "Warehouse PDA’s parcel and shelf scanning screen", ka: "ამანათისა და თაროს სკანირების ეკრანი" } },
+    link: { href: "https://apps.apple.com/app/warehouse-pda/id6785885110", action: "appStore" },
   },
   {
     id: "setflow",
     title: "SetFlow",
-    category: "Mobile app",
-    description: "A guided workout planner that builds a routine around your goals and the equipment you have.",
-    image: { width: 322, height: 700, alt: "SetFlow’s mobile workout screen" },
-    link: { href: "https://github.com/MadeBySeby/SetFlow", label: "View source" },
+    category: "mobile",
+    description: {
+      en: "A fitness app with workout plans, an exercise library, and animated exercise guides.",
+      ka: "ფიტნეს აპი სავარჯიშო გეგმებით, ვარჯიშების კატალოგითა და ანიმაციური ინსტრუქციებით.",
+    },
+    skills: ["React Native", "Expo", "REST APIs"],
+    image: { width: 322, height: 700, alt: { en: "SetFlow’s mobile workout screen", ka: "SetFlow-ის ვარჯიშის ეკრანი" } },
+    link: { href: "https://apps.apple.com/app/setflow-fitness/id6758101767", action: "appStore" },
+  },
+  {
+    id: "lari",
+    title: "Lari",
+    category: "mobile",
+    description: {
+      en: "An iOS currency converter that uses up-to-date exchange rates to convert Georgian lari and other currencies.",
+      ka: "ვალუტის კონვერტერი iOS-ისთვის, რომელიც განახლებული კურსებით ლარსა და სხვა ვალუტებს შორის თანხას გადაანგარიშებს.",
+    },
+    skills: ["React Native", "Expo", "REST APIs"],
+    image: { width: 420, height: 909, alt: { en: "Lari’s currency converter screen", ka: "Lari-ის ვალუტის კონვერტაციის ეკრანი" } },
+    link: { href: "https://apps.apple.com/app/lari-gel-convertor/id6759205626", action: "appStore" },
   },
   {
     id: "mafia",
     title: "Mafia",
-    category: "Mobile game",
-    status: "In development",
-    description: "A companion for the social deduction game that deals secret roles and uses a voice host to guide the table.",
-    image: { width: 912, height: 600, alt: "Three illustrated secret role cards from Mafia" },
+    category: "mobileGame",
+    description: {
+      en: "A companion for the social deduction game that deals secret roles and uses a voice host to guide the table.",
+      ka: "Mafia-ს დამხმარე აპი, რომელიც მოთამაშეებს ფარულ როლებს ურიგებს და თამაშს ხმოვანი წამყვანით უძღვება.",
+    },
+    skills: ["React Native", "Expo Router", "TypeScript", "Expo Audio", "Zustand"],
+    image: { width: 912, height: 600, alt: { en: "Three illustrated secret role cards from Mafia", ka: "Mafia-ს სამი ილუსტრირებული როლის ბარათი" } },
+    link: { page: "/portfolio/mafia", action: "screenshots" },
+  },
+  {
+    id: "shavi",
+    title: "Shavi Projects",
+    category: "slot",
+    description: {
+      en: "I worked as part of Shavi’s development team, building slot games and contributing to interactive game features.",
+      ka: "Shavi-ის დეველოპერების გუნდთან ერთად ვქმნიდი სლოტ თამაშებს და ვმუშაობდი თამაშების ინტერაქტიულ ფუნქციებზე.",
+    },
+    skills: ["TypeScript", "PixiJS", "Spine 2D"],
+    link: { href: "https://stake.com/casino/group/shavi", action: "studio" },
+  },
+  {
+    id: "aviator",
+    title: "Aviator Clone",
+    category: "webGame",
+    description: {
+      en: "A visual engine prototype using PixiJS and GSAP for flight animations and Socket.IO for real-time state updates.",
+      ka: "ვიზუალური ძრავის პროტოტიპი, რომელიც ფრენის ანიმაციისთვის PixiJS-სა და GSAP-ს, ხოლო მდგომარეობის რეალურ დროში განახლებისთვის Socket.IO-ს იყენებს.",
+    },
+    skills: ["PixiJS", "GSAP", "Socket.IO"],
+    link: { href: "https://github.com/MadeBySeby/aviatorClone", action: "source" },
   },
   {
     id: "jokastic",
     title: "Jokastic",
-    category: "Web app",
-    description: "A scorekeeper for the Georgian card game Joker that works out bonuses and penalties for you.",
-    image: { width: 720, height: 560, alt: "The Jokastic game setup screen" },
-    link: { href: "https://jokastic.netlify.app/", label: "Open app" },
+    category: "web",
+    description: {
+      en: "A scorekeeper for the Georgian card game Joker that calculates bonuses and penalties and saves your progress.",
+      ka: "ქართული ბანქოს თამაში ჯოკერის ქულების მთვლელი, რომელიც ბონუსებსა და ჯარიმებს ითვლის და შედეგებს ინახავს.",
+    },
+    skills: ["React", "Material UI"],
+    image: { width: 720, height: 560, alt: { en: "The Jokastic game setup screen", ka: "Jokastic-ში თამაშის მომზადების ეკრანი" } },
+    link: { href: "https://jokastic.netlify.app/", action: "app" },
   },
   {
     id: "chefseby",
     title: "ChefSeby",
-    category: "Web app",
-    description: "A recipe generator that starts with the ingredients you already have.",
-    image: { width: 720, height: 560, alt: "The ChefSeby ingredient entry screen" },
-    link: { href: "https://chefseby.netlify.app/", label: "Open app" },
+    category: "web",
+    description: {
+      en: "A recipe generator that starts with the ingredients you already have.",
+      ka: "რეცეპტების გენერატორი, რომელიც უკვე არსებული ინგრედიენტებით კერძებს გთავაზობს.",
+    },
+    image: { width: 720, height: 560, alt: { en: "The ChefSeby ingredient entry screen", ka: "ChefSeby-ში ინგრედიენტების შეყვანის ეკრანი" } },
+    link: { href: "https://chefseby.netlify.app/", action: "app" },
   },
   {
     id: "van-life",
     title: "Van Life",
-    category: "Web demo",
-    description: "A van-rental demo with a filterable catalog, van details, and a dashboard for hosts.",
-    image: { width: 912, height: 600, alt: "Van Life’s van catalog and rental filters" },
-    link: { href: "https://vanlifebyseby.netlify.app/", label: "Open demo" },
+    category: "webDemo",
+    description: {
+      en: "A van-rental demo with a filterable catalog, van details, and a dashboard for hosts.",
+      ka: "ფურგონების გაქირავების დემო ფილტრებადი კატალოგით, ფურგონების დეტალებითა და მფლობელების მართვის პანელით.",
+    },
+    skills: ["React", "React Router"],
+    image: { width: 912, height: 600, alt: { en: "Van Life’s catalog and rental filters", ka: "Van Life-ის ფურგონების კატალოგი და ფილტრები" } },
+    link: { href: "https://vanlifebyseby.netlify.app/", action: "demo" },
+  },
+  {
+    id: "guesser",
+    title: "Guesser",
+    category: "webGame",
+    description: { en: "A word game where you guess letters before running out of attempts.", ka: "სიტყვების თამაში, სადაც ასოები ცდების ამოწურვამდე უნდა გამოიცნო." },
+    skills: ["React", "Tailwind CSS"],
+    link: { href: "https://guesserbyseby.netlify.app/", action: "demo" },
+  },
+  {
+    id: "tenzies",
+    title: "Tenzies",
+    category: "webGame",
+    description: { en: "A browser dice game where you hold matching dice and roll the rest until all ten match.", ka: "ბრაუზერში სათამაშო კამათლის თამაში: დაიტოვე ერთნაირი კამათლები და დანარჩენი იქამდე გააგორე, სანამ ათივე დაემთხვევა." },
+    skills: ["React"],
+    link: { href: "https://tenziesbyseby.netlify.app/", action: "demo" },
   },
 ];

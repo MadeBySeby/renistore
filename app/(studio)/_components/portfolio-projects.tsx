@@ -1,53 +1,41 @@
 "use client";
 
 import { useState } from "react";
+import type { Locale } from "../_lib/locales";
 import { projects, type Project } from "../_lib/projects";
+import { studioCopy } from "../_lib/studio-copy";
 import ProjectCard from "./project-card";
 
-type SortOrder = "featured" | "name-asc" | "name-desc" | "category";
+type SortOrder = keyof typeof studioCopy.en.sortOptions;
 
-function compareNames(first: Project, second: Project) {
-  return first.title.localeCompare(second.title, "en");
-}
-
-const sortOptions: Record<SortOrder, {
-  label: string;
-  compare?: (first: Project, second: Project) => number;
-}> = {
-  featured: { label: "Featured" },
-  "name-asc": { label: "Name (A–Z)", compare: compareNames },
-  "name-desc": { label: "Name (Z–A)", compare: (first, second) => compareNames(second, first) },
-  category: {
-    label: "Project type",
-    compare: (first, second) => first.category.localeCompare(second.category, "en") || compareNames(first, second),
-  },
-};
-
-export default function PortfolioProjects() {
+export default function PortfolioProjects({ locale }: { locale: Locale }) {
   const [sortOrder, setSortOrder] = useState<SortOrder>("featured");
-  const { compare } = sortOptions[sortOrder];
-  const featured = compare ? undefined : projects[0];
-  const gridProjects = compare ? [...projects].sort(compare) : projects.slice(1);
+  const copy = studioCopy[locale];
+  const compareNames = (first: Project, second: Project) => first.title.localeCompare(second.title, locale);
+  const comparisons = {
+    "name-asc": compareNames,
+    "name-desc": (first: Project, second: Project) => compareNames(second, first),
+    category: (first: Project, second: Project) =>
+      copy.types[first.category].localeCompare(copy.types[second.category], locale) || compareNames(first, second),
+  };
+  const featured = sortOrder === "featured" ? projects[0] : undefined;
+  const gridProjects = sortOrder === "featured" ? projects.slice(1) : [...projects].sort(comparisons[sortOrder]);
 
   return (
     <>
       <div className="studio-sort">
-        <label htmlFor="portfolio-sort">Sort by</label>
+        <label htmlFor="portfolio-sort">{copy.sortBy}</label>
         <span className="studio-sort-control">
-          <select
-            id="portfolio-sort"
-            value={sortOrder}
-            onChange={(event) => setSortOrder(event.target.value as SortOrder)}
-          >
-            {Object.entries(sortOptions).map(([value, option]) => (
-              <option key={value} value={value}>{option.label}</option>
+          <select id="portfolio-sort" value={sortOrder} onChange={(event) => setSortOrder(event.target.value as SortOrder)}>
+            {Object.entries(copy.sortOptions).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
             ))}
           </select>
         </span>
       </div>
-      {featured && <ProjectCard project={featured} featured />}
+      {featured && <ProjectCard project={featured} locale={locale} featured />}
       <div className="studio-project-grid">
-        {gridProjects.map((project) => <ProjectCard key={project.id} project={project} />)}
+        {gridProjects.map((project) => <ProjectCard key={project.id} project={project} locale={locale} />)}
       </div>
     </>
   );
