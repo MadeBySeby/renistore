@@ -5,6 +5,7 @@ export type Project = {
   id: string;
   title: string;
   category: keyof typeof studioCopy.en.types;
+  current?: boolean;
   description: Localized;
   skills?: readonly string[];
   image?: { width: number; height: number; alt: Localized };
@@ -15,19 +16,17 @@ export type Project = {
 
 export const projects: readonly Project[] = [
   {
-    id: "renistore",
-    title: "Renistore",
-    category: "store",
+    id: "terminal",
+    title: "Terminal",
+    category: "terminal",
+    current: true,
     description: {
-      en: "A bilingual streetwear store with a catalog, checkout, an admin dashboard, and AI price estimates.",
-      ka: "ქუჩის სტილის ტანსაცმლის ორენოვანი მაღაზია კატალოგით, შეკვეთის გაფორმებით, მართვის პანელითა და ფასის AI შეფასებით.",
+      en: "SpaceCargo’s self-service parcel terminal. I work on the customer pickup experience, staff workflows, and live parcel status updates.",
+      ka: "SpaceCargo-ს ამანათების თვითმომსახურების ტერმინალი. ვმუშაობ ამანათის მიღების პროცესზე, თანამშრომლების სამუშაო ფუნქციებსა და სტატუსების რეალურ დროში განახლებაზე.",
     },
-    skills: ["Next.js", "TypeScript", "Supabase"],
-    image: { width: 1120, height: 650, alt: { en: "Renistore’s dark storefront", ka: "Renistore-ის მაღაზიის მთავარი გვერდი" } },
-    link: {
-      href: { en: "https://madebyseby.com/projects/renistore/en", ka: "https://madebyseby.com/projects/renistore/ka" },
-      action: "store",
-    },
+    skills: ["React Native", "Expo", "TypeScript", "Socket.IO"],
+    image: { width: 1920, height: 1280, alt: { en: "SpaceCargo Terminal’s client screen with code entry, QR sign-in, and operator support", ka: "SpaceCargo-ს ტერმინალის მომხმარებლის ეკრანი კოდის შესაყვანად, QR-ით ავტორიზაციისთვის და ოპერატორთან დასაკავშირებლად" } },
+    link: { page: "/portfolio/terminal", action: "terminalScreens" },
   },
   {
     id: "spy",
@@ -42,9 +41,25 @@ export const projects: readonly Project[] = [
     link: { href: "https://apps.apple.com/app/spy-georgian-party-game/id6794738958", action: "appStore" },
   },
   {
+    id: "renistore",
+    title: "ReniStore",
+    category: "store",
+    description: {
+      en: "A bilingual streetwear store with a catalog, checkout, an admin dashboard, and AI price estimates.",
+      ka: "ქუჩის სტილის ტანსაცმლის ორენოვანი მაღაზია კატალოგით, შეკვეთის გაფორმებით, მართვის პანელითა და ფასის AI შეფასებით.",
+    },
+    skills: ["Next.js", "TypeScript", "Supabase"],
+    image: { width: 1120, height: 650, alt: { en: "ReniStore’s dark storefront", ka: "ReniStore-ის მაღაზიის მთავარი გვერდი" } },
+    link: {
+      href: { en: "https://madebyseby.com/projects/renistore/en", ka: "https://madebyseby.com/projects/renistore/ka" },
+      action: "store",
+    },
+  },
+  {
     id: "warehouse-pda",
     title: "Warehouse PDA",
     category: "mobile",
+    current: true,
     description: {
       en: "An iOS app for SpaceCargo warehouse staff to scan parcels and track where they’re stored.",
       ka: "iOS აპი SpaceCargo-ს საწყობის თანამშრომლებისთვის, რომლითაც ამანათებს ასკანერებენ და მათ ადგილმდებარეობას ამოწმებენ.",

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navigationPaths, studioPath, studioPathFromUrl, type Locale } from "../_lib/locales";
 import { studioCopy } from "../_lib/studio-copy";
+import ThemeToggle from "./theme-toggle";
 
 export default function StudioNav({ locale }: { locale: Locale }) {
   const path = studioPathFromUrl(usePathname());
@@ -23,14 +24,17 @@ export default function StudioNav({ locale }: { locale: Locale }) {
           </Link>
         ))}
       </nav>
-      <Link
-        className="studio-language"
-        href={studioPath(otherLocale, path)}
-        lang={otherLocale}
-        hrefLang={otherLocale}
-      >
-        {otherLocale === "ka" ? "ქართული" : "English"}
-      </Link>
+      <div className="studio-header-actions">
+        <Link
+          className="studio-language"
+          href={studioPath(otherLocale, path)}
+          lang={otherLocale}
+          hrefLang={otherLocale}
+        >
+          {otherLocale === "ka" ? "ქართული" : "English"}
+        </Link>
+        <ThemeToggle locale={locale} />
+      </div>
     </>
   );
 }

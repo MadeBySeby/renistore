@@ -100,8 +100,7 @@ export const config = {
   matcher: [
     "/",
     "/ka",
-    "/ka/portfolio",
-    "/ka/portfolio/mafia",
+    "/ka/portfolio/:path*",
     "/ka/skills",
     "/ka/about",
     "/(en|ka)/(dashboard|profile|login|signup)/:path*",

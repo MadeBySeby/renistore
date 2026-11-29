@@ -2,7 +2,7 @@ export type Locale = "en" | "ka";
 export type Localized = Record<Locale, string>;
 
 export const navigationPaths = ["/", "/portfolio", "/skills", "/about"] as const;
-export const studioPaths = [...navigationPaths, "/portfolio/mafia"] as const;
+export const studioPaths = [...navigationPaths, "/portfolio/mafia", "/portfolio/terminal"] as const;
 export type StudioPath = typeof studioPaths[number];
 
 export function studioPath(locale: Locale, path: StudioPath) {

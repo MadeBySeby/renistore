@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { studioPath, type Locale } from "../_lib/locales";
 import { studioCopy } from "../_lib/studio-copy";
+import { studioThemeScript } from "../_lib/studio-theme";
 import StudioNav from "./studio-nav";
 import "../studio.css";
 
@@ -17,7 +18,10 @@ export default function StudioLayout({ locale, children }: { locale: Locale; chi
   const copy = studioCopy[locale];
 
   return (
-    <html lang={locale}>
+    <html lang={locale} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: studioThemeScript }} />
+      </head>
       <body className="studio-body">
         <a className="studio-skip" href="#main">{copy.skip}</a>
         <header className="studio-header studio-wrap">

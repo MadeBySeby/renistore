@@ -19,7 +19,8 @@ export default function PortfolioProjects({ locale }: { locale: Locale }) {
       copy.types[first.category].localeCompare(copy.types[second.category], locale) || compareNames(first, second),
   };
   const featured = sortOrder === "featured" ? projects[0] : undefined;
-  const gridProjects = sortOrder === "featured" ? projects.slice(1) : [...projects].sort(comparisons[sortOrder]);
+  const selected = sortOrder === "featured" ? projects.slice(1, 3) : [];
+  const gridProjects = sortOrder === "featured" ? projects.slice(3) : [...projects].sort(comparisons[sortOrder]);
 
   return (
     <>
@@ -34,6 +35,11 @@ export default function PortfolioProjects({ locale }: { locale: Locale }) {
         </span>
       </div>
       {featured && <ProjectCard project={featured} locale={locale} featured />}
+      {selected.length > 0 && (
+        <div className="studio-project-grid studio-selected-projects">
+          {selected.map((project) => <ProjectCard key={project.id} project={project} locale={locale} />)}
+        </div>
+      )}
       <div className="studio-project-grid">
         {gridProjects.map((project) => <ProjectCard key={project.id} project={project} locale={locale} />)}
       </div>

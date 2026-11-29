@@ -25,7 +25,7 @@ export default function ProjectCard({
   const label = link && copy.actions[link.action];
 
   return (
-    <article className={cardClass}>
+    <article className={cardClass} id={project.id}>
       {image && (
         <div className={`project-image project-image-${project.id}`}>
           <Image
@@ -34,11 +34,13 @@ export default function ProjectCard({
             height={image.height}
             alt={image.alt[locale]}
             unoptimized
-            preload={featured}
+            loading={featured ? "eager" : "lazy"}
+            fetchPriority={featured ? "high" : undefined}
           />
         </div>
       )}
       <div className="project-copy">
+        {project.current && <span className="studio-status">{copy.currentWork}</span>}
         <p className="project-category">{copy.types[project.category]}</p>
         <h3>{project.title}</h3>
         <p>{project.description[locale]}</p>
