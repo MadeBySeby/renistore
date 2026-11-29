@@ -20,31 +20,31 @@ function redirectTo(request: NextRequest, pathname: string) {
 
 export async function middleware(request: NextRequest) {
   const { basePath, hostname, pathname } = request.nextUrl;
+  const isPortfolioHost = !basePath && hostname === portfolioHost;
 
-  // Netlify runs middleware at the edge before applying its routing rules.
-  if (
-    !basePath &&
-    hostname === portfolioHost &&
-    (pathname === "/" || pathname === portfolioPath || pathname.startsWith(`${portfolioPath}/`))
-  ) {
+  if (isPortfolioHost && (pathname === "/" || pathname === portfolioPath)) {
     return NextResponse.next();
   }
 
-  if (pathname === "/") {
+  // The Netlify proxy doesn't run the target deploy's edge middleware.
+  const mount = isPortfolioHost && pathname.startsWith(`${portfolioPath}/`) ? portfolioPath : "";
+  const storePath = pathname.slice(mount.length);
+
+  if (storePath === "/" && !mount) {
     return redirectTo(request, `/${defaultLocale}`);
   }
 
-  const locale = pathname.split("/")[1] || defaultLocale;
+  const locale = storePath.split("/")[1] || defaultLocale;
 
-  const isAdminRoute = pathname.startsWith(`/${locale}/dashboard`);
-  const isProfileRoute = pathname.startsWith(`/${locale}/profile`);
+  const isAdminRoute = storePath.startsWith(`/${locale}/dashboard`);
+  const isProfileRoute = storePath.startsWith(`/${locale}/profile`);
   const isAuthRoute =
-    pathname.startsWith(`/${locale}/login`) ||
-    pathname.startsWith(`/${locale}/signup`);
+    storePath.startsWith(`/${locale}/login`) ||
+    storePath.startsWith(`/${locale}/signup`);
 
   // Public pages need no server-side auth; the browser client keeps the session fresh.
   if (!isAdminRoute && !isProfileRoute && !isAuthRoute) {
-    return intlMiddleware(request);
+    return mount ? NextResponse.next() : intlMiddleware(request);
   }
 
   const { userId, getRole, supabaseResponse } = await updateSession(request);
@@ -52,17 +52,19 @@ export async function middleware(request: NextRequest) {
   if (isAuthRoute && userId) {
     const redirectPath =
       (await getRole()) === "admin" ? `/${locale}/dashboard` : `/${locale}/profile`;
-    return redirectTo(request, redirectPath);
+    return redirectTo(request, `${mount}${redirectPath}`);
   }
 
   if (isProfileRoute && !userId) {
-    return redirectTo(request, `/${locale}/login`);
+    return redirectTo(request, `${mount}/${locale}/login`);
   }
 
   if (isAdminRoute && (await getRole()) !== "admin") {
     const redirectPath = userId ? `/${locale}/profile` : `/${locale}/login`;
-    return redirectTo(request, redirectPath);
+    return redirectTo(request, `${mount}${redirectPath}`);
   }
+
+  if (mount) return supabaseResponse;
 
   const intlResponse = intlMiddleware(request);
 
