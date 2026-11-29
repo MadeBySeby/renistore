@@ -8,6 +8,7 @@ import type { Product } from "@/lib/products";
 import ProductCard from "@/components/ProductCard";
 import AddToCartButton from "@/components/AddToCartButton";
 import { compressImage } from "@/lib/compress-image";
+import { sitePath } from "@/lib/site-path";
 import { useCart } from "@/app/context/CartContext";
 import { IoCart, IoCheckmark } from "react-icons/io5";
 
@@ -55,7 +56,7 @@ export default function HomeView({ products }: { products: Product[] | null }) {
     try {
       const formData = new FormData();
       formData.append("image", await compressImage(image));
-      const response = await fetch("/api/ai/estimate", {
+      const response = await fetch(sitePath("/api/ai/estimate"), {
         method: "POST",
         body: formData,
       });
@@ -104,7 +105,7 @@ export default function HomeView({ products }: { products: Product[] | null }) {
       <section className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
         <div className="relative h-[300px] w-full overflow-hidden rounded-2xl border border-gray-800 sm:h-[400px] md:h-[500px]">
           <Image
-            src="/heromg.png"
+            src={sitePath("/heromg.png")}
             alt="ReniStore streetwear"
             fill
             priority
@@ -196,7 +197,7 @@ export default function HomeView({ products }: { products: Product[] | null }) {
                 <Link href={`/${locale}/product/${matchedProduct.slug}`} className="flex items-center gap-3">
                   {matchedProduct.image_url && (
                     <img
-                      src={matchedProduct.image_url}
+                      src={sitePath(matchedProduct.image_url)}
                       alt=""
                       className="h-16 w-16 shrink-0 rounded-md border border-gray-800 object-cover"
                     />

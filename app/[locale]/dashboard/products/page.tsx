@@ -6,6 +6,7 @@ import { refreshProductsCache } from "@/app/actions/products";
 import { addProduct, getAllProducts, type Product } from "@/lib/products";
 import { createClient } from "@/lib/supabase/client";
 import { formatGel } from "@/lib/orders";
+import { sitePath } from "@/lib/site-path";
 
 const inputClass =
   "w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2.5 text-white placeholder:text-gray-500 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40";
@@ -209,7 +210,7 @@ export default function DashboardProductsPage() {
                 <li key={product.id} className="flex items-center gap-4 py-3">
                   <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-gray-950">
                     {product.image_url && (
-                      <img src={product.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      <img src={sitePath(product.image_url)} alt="" loading="lazy" className="h-full w-full object-cover" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">

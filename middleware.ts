@@ -10,11 +10,19 @@ const intlMiddleware = createMiddleware({
   localePrefix: "always",
 });
 
+function redirectTo(request: NextRequest, pathname: string) {
+  // Relative redirects keep the visitor on the public host of a proxied deploy.
+  return new NextResponse(null, {
+    status: 307,
+    headers: { Location: `${request.nextUrl.basePath}${pathname}` },
+  });
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (pathname === "/") {
-    return NextResponse.redirect(new URL(`/${defaultLocale}`, request.url));
+    return redirectTo(request, `/${defaultLocale}`);
   }
 
   const locale = pathname.split("/")[1] || defaultLocale;
@@ -35,16 +43,16 @@ export async function middleware(request: NextRequest) {
   if (isAuthRoute && userId) {
     const redirectPath =
       (await getRole()) === "admin" ? `/${locale}/dashboard` : `/${locale}/profile`;
-    return NextResponse.redirect(new URL(redirectPath, request.url));
+    return redirectTo(request, redirectPath);
   }
 
   if (isProfileRoute && !userId) {
-    return NextResponse.redirect(new URL(`/${locale}/login`, request.url));
+    return redirectTo(request, `/${locale}/login`);
   }
 
   if (isAdminRoute && (await getRole()) !== "admin") {
     const redirectPath = userId ? `/${locale}/profile` : `/${locale}/login`;
-    return NextResponse.redirect(new URL(redirectPath, request.url));
+    return redirectTo(request, redirectPath);
   }
 
   const intlResponse = intlMiddleware(request);

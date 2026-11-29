@@ -1,6 +1,7 @@
 import { getCachedProductBySlug, getCachedProducts } from "@/lib/products-server";
 import Link from "next/link";
 import AddToCartButton from "@/components/AddToCartButton";
+import { sitePath } from "@/lib/site-path";
 
 export const revalidate = 300;
 
@@ -37,7 +38,7 @@ export default async function ProductPage({
         {product.image_url && (
           <img
             className="aspect-square w-full object-cover"
-            src={product.image_url}
+            src={sitePath(product.image_url)}
             alt={product.name}
             width={800}
             height={800}

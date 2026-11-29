@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import React, { useState } from "react";
 import { FiMail, FiPhone, FiMapPin, FiSend, FiCheck } from "react-icons/fi";
 import { FaInstagram, FaTiktok, FaFacebook } from "react-icons/fa";
+import { sitePath } from "@/lib/site-path";
 
 export default function ContactPage() {
   const t = useTranslations("contact");
@@ -17,7 +18,7 @@ export default function ContactPage() {
     e.preventDefault();
     setLoading(true);
 
-    const res = await fetch("/api/contact", {
+    const res = await fetch(sitePath("/api/contact"), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

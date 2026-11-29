@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { memo, useState } from "react";
 import { isSoldOut, type Product } from "@/lib/products";
 import { refreshProductsCache } from "@/app/actions/products";
+import { sitePath } from "@/lib/site-path";
 
 function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
   const locale = useLocale();
@@ -44,7 +45,7 @@ function ProductCard({ product, priority = false }: { product: Product; priority
         <div className="aspect-square w-full overflow-hidden bg-gray-950">
           {product.image_url && (
             <img
-              src={product.image_url}
+              src={sitePath(product.image_url)}
               alt={product.name}
               width={800}
               height={800}

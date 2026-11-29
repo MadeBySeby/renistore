@@ -1,0 +1,19 @@
+# Keep the production deployment rooted at renistore.ge. The madebyseby branch
+# builds the same app with a Next.js basePath and serves the portfolio URL.
+[[redirects]]
+  from = "https://madebyseby.com/projects/renistore"
+  to = "/projects/renistore/en"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "https://madebyseby.com/projects/renistore/*"
+  to = "https://madebyseby--renistore1.netlify.app/projects/renistore/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "https://madebyseby.com/"
+  to = "/projects/renistore"
+  status = 302
+  force = true

@@ -1,4 +1,5 @@
 import { compressImage } from "./compress-image";
+import { sitePath } from "./site-path";
 
 export async function sendToAi(image: File, endpoint: string) {
   if (!image) {
@@ -7,7 +8,7 @@ export async function sendToAi(image: File, endpoint: string) {
   const formdata = new FormData();
   formdata.append("image", await compressImage(image));
 
-  const res = await fetch(endpoint, {
+  const res = await fetch(sitePath(endpoint), {
     method: "POST",
     body: formdata,
   });

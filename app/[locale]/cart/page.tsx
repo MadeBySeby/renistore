@@ -6,6 +6,7 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { FiMinus, FiPlus, FiTrash2 } from "react-icons/fi";
 import { IoCheckmarkCircle } from "react-icons/io5";
+import { sitePath } from "@/lib/site-path";
 
 const PHONE_PATTERN = /^\+?[0-9 ()-]{6,20}$/;
 
@@ -52,7 +53,7 @@ export default function CartPage() {
 
     setSubmitting(true);
     try {
-      const response = await fetch("/api/orders", {
+      const response = await fetch(sitePath("/api/orders"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -142,7 +143,7 @@ export default function CartPage() {
             const href = item.estimate ? null : `/${locale}/product/${item.slug}`;
             const thumb = item.imageUrl ? (
               <img
-                src={item.imageUrl}
+                src={sitePath(item.imageUrl)}
                 alt={item.name}
                 width={80}
                 height={80}
