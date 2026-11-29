@@ -17,6 +17,14 @@ export const projects: readonly Project[] = [
     link: { href: "https://madebyseby.com/projects/renistore/en", label: "Visit store" },
   },
   {
+    id: "spy",
+    title: "Spy",
+    category: "Mobile game",
+    description: "A Georgian and English pass-and-play party game. Read your secret card, answer carefully, and figure out who the spy is.",
+    image: { width: 912, height: 600, alt: "Spy artwork with six suspect cards, including one marked with a question mark" },
+    link: { href: "https://apps.apple.com/app/spy-georgian-party-game/id6794738958", label: "View on the App Store" },
+  },
+  {
     id: "warehouse-pda",
     title: "Warehouse PDA",
     category: "Mobile app",
