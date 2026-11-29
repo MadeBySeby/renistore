@@ -21,9 +21,11 @@ export default function ProjectCard({
         <p className="project-category">{project.category}</p>
         <h3>{project.title}</h3>
         <p>{project.description}</p>
-        <a className="studio-link" href={project.href} aria-label={`${project.action} for ${project.title}`}>
-          {project.action}
-        </a>
+        {project.link && (
+          <a className="studio-link" href={project.link.href} aria-label={`${project.link.label} for ${project.title}`}>
+            {project.link.label}
+          </a>
+        )}
       </div>
     </article>
   );

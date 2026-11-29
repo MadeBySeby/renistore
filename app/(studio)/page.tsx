@@ -16,7 +16,7 @@ export default function HomePage() {
           <Link className="studio-button" href="/portfolio">View portfolio</Link>
         </div>
         <div className="studio-signature">
-          <Image src="/studio-assets/byseby.png" alt="BySeby" width={391} height={278} unoptimized preload />
+          <Image src="/studio-assets/byseby-wordmark.png" alt="BySeby" width={1564} height={1107} unoptimized preload />
         </div>
       </section>
       <section className="studio-work" aria-labelledby="featured-title">

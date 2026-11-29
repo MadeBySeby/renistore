@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a className="studio-skip" href="#main">Skip to content</a>
         <header className="studio-header studio-wrap">
           <Link href="/" className="studio-brand" aria-label="BySeby home">
-            <Image src="/studio-assets/byseby.png" alt="" width={391} height={278} unoptimized />
+            <Image src="/studio-assets/byseby-wordmark.png" alt="" width={1564} height={1107} unoptimized />
           </Link>
           <StudioNav />
         </header>
