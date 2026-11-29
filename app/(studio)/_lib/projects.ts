@@ -5,7 +5,7 @@ export type Project = {
   id: string;
   title: string;
   category: keyof typeof studioCopy.en.types;
-  current?: boolean;
+  current?: "work" | "collaboration";
   description: Localized;
   skills?: readonly string[];
   image?: { width: number; height: number; alt: Localized };
@@ -19,7 +19,7 @@ export const projects: readonly Project[] = [
     id: "terminal",
     title: "Terminal",
     category: "terminal",
-    current: true,
+    current: "work",
     description: {
       en: "SpaceCargo’s self-service parcel terminal. I work on the customer pickup experience, staff workflows, and live parcel status updates.",
       ka: "SpaceCargo-ს ამანათების თვითმომსახურების ტერმინალი. ვმუშაობ ამანათის მიღების პროცესზე, თანამშრომლების სამუშაო ფუნქციებსა და სტატუსების რეალურ დროში განახლებაზე.",
@@ -59,7 +59,7 @@ export const projects: readonly Project[] = [
     id: "warehouse-pda",
     title: "Warehouse PDA",
     category: "mobile",
-    current: true,
+    current: "work",
     description: {
       en: "An iOS app for SpaceCargo warehouse staff to scan parcels and track where they’re stored.",
       ka: "iOS აპი SpaceCargo-ს საწყობის თანამშრომლებისთვის, რომლითაც ამანათებს ასკანერებენ და მათ ადგილმდებარეობას ამოწმებენ.",
@@ -108,9 +108,10 @@ export const projects: readonly Project[] = [
     id: "shavi",
     title: "Shavi Projects",
     category: "slot",
+    current: "collaboration",
     description: {
-      en: "I worked as part of Shavi’s development team, building slot games and contributing to interactive game features.",
-      ka: "Shavi-ის დეველოპერების გუნდთან ერთად ვქმნიდი სლოტ თამაშებს და ვმუშაობდი თამაშების ინტერაქტიულ ფუნქციებზე.",
+      en: "An ongoing, occasional collaboration with Shavi’s development team on slot games and interactive game features.",
+      ka: "პერიოდულად ვთანამშრომლობ Shavi-ის დეველოპერების გუნდთან სლოტ თამაშებსა და თამაშების ინტერაქტიულ ფუნქციებზე.",
     },
     skills: ["TypeScript", "PixiJS", "Spine 2D"],
     link: { href: "https://stake.com/casino/group/shavi", action: "studio" },
@@ -178,3 +179,8 @@ export const projects: readonly Project[] = [
     link: { href: "https://tenziesbyseby.netlify.app/", action: "demo" },
   },
 ];
+
+export const currentProjects = projects.filter((project) => project.current);
+const independentProjects = projects.filter((project) => !project.current);
+export const selectedProjects = independentProjects.slice(0, 2);
+export const otherProjects = independentProjects.slice(2);

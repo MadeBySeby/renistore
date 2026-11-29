@@ -40,7 +40,11 @@ export default function ProjectCard({
         </div>
       )}
       <div className="project-copy">
-        {project.current && <span className="studio-status">{copy.currentWork}</span>}
+        {project.current && (
+          <span className="studio-status">
+            {project.current === "collaboration" ? copy.ongoingCollaboration : copy.currentWork}
+          </span>
+        )}
         <p className="project-category">{copy.types[project.category]}</p>
         <h3>{project.title}</h3>
         <p>{project.description[locale]}</p>

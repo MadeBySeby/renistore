@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import type { Locale } from "../_lib/locales";
-import { projects, type Project } from "../_lib/projects";
+import { projects, selectedProjects, otherProjects, type Project } from "../_lib/projects";
 import { studioCopy } from "../_lib/studio-copy";
 import ProjectCard from "./project-card";
+import CurrentProjects from "./current-projects";
 
 type SortOrder = keyof typeof studioCopy.en.sortOptions;
 
@@ -18,9 +19,7 @@ export default function PortfolioProjects({ locale }: { locale: Locale }) {
     category: (first: Project, second: Project) =>
       copy.types[first.category].localeCompare(copy.types[second.category], locale) || compareNames(first, second),
   };
-  const featured = sortOrder === "featured" ? projects[0] : undefined;
-  const selected = sortOrder === "featured" ? projects.slice(1, 3) : [];
-  const gridProjects = sortOrder === "featured" ? projects.slice(3) : [...projects].sort(comparisons[sortOrder]);
+  const gridProjects = sortOrder === "featured" ? otherProjects : [...projects].sort(comparisons[sortOrder]);
 
   return (
     <>
@@ -34,11 +33,20 @@ export default function PortfolioProjects({ locale }: { locale: Locale }) {
           </select>
         </span>
       </div>
-      {featured && <ProjectCard project={featured} locale={locale} featured />}
-      {selected.length > 0 && (
-        <div className="studio-project-grid studio-selected-projects">
-          {selected.map((project) => <ProjectCard key={project.id} project={project} locale={locale} />)}
-        </div>
+      {sortOrder === "featured" && (
+        <>
+          <section className="studio-project-section" aria-labelledby="current-projects-title">
+            <div className="studio-section-heading"><h2 id="current-projects-title">{copy.currentProjects}</h2></div>
+            <CurrentProjects locale={locale} />
+          </section>
+          <section className="studio-project-section" aria-labelledby="selected-projects-title">
+            <div className="studio-section-heading"><h2 id="selected-projects-title">{copy.featured}</h2></div>
+            <div className="studio-project-grid studio-selected-projects">
+              {selectedProjects.map((project) => <ProjectCard key={project.id} project={project} locale={locale} />)}
+            </div>
+          </section>
+          <div className="studio-section-heading"><h2>{copy.otherProjects}</h2></div>
+        </>
       )}
       <div className="studio-project-grid">
         {gridProjects.map((project) => <ProjectCard key={project.id} project={project} locale={locale} />)}
