@@ -11,11 +11,10 @@ const intlMiddleware = createMiddleware({
 });
 
 function redirectTo(request: NextRequest, pathname: string) {
-  // Relative redirects keep the visitor on the public host of a proxied deploy.
-  return new NextResponse(null, {
-    status: 307,
-    headers: { Location: `${request.nextUrl.basePath}${pathname}` },
-  });
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  url.search = "";
+  return NextResponse.redirect(url);
 }
 
 export async function middleware(request: NextRequest) {
