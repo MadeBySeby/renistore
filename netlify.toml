@@ -11,9 +11,3 @@
   to = "https://madebyseby--renistore1.netlify.app/projects/renistore/:splat"
   status = 200
   force = true
-
-[[redirects]]
-  from = "https://madebyseby.com/"
-  to = "/projects/renistore"
-  status = 302
-  force = true

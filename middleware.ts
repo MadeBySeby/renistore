@@ -11,6 +11,8 @@ const intlMiddleware = createMiddleware({
   localePrefix: "always",
 });
 
+const studioPages = new Set(["/", "/portfolio", "/about", portfolioPath]);
+
 function redirectTo(request: NextRequest, pathname: string) {
   const url = request.nextUrl.clone();
   url.pathname = pathname;
@@ -22,9 +24,7 @@ export async function middleware(request: NextRequest) {
   const { basePath, hostname, pathname } = request.nextUrl;
   const isPortfolioHost = !basePath && hostname === portfolioHost;
 
-  if (isPortfolioHost && (pathname === "/" || pathname === portfolioPath)) {
-    return NextResponse.next();
-  }
+  if (isPortfolioHost && studioPages.has(pathname)) return NextResponse.next();
 
   // The Netlify proxy doesn't run the target deploy's edge middleware.
   const mount = isPortfolioHost && pathname.startsWith(`${portfolioPath}/`) ? portfolioPath : "";
