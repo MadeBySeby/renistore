@@ -2,6 +2,7 @@ export type Project = {
   id: string;
   title: string;
   category: string;
+  status?: string;
   description: string;
   image: { width: number; height: number; alt: string };
   link?: { href: string; label: string };
@@ -43,7 +44,8 @@ export const projects: readonly Project[] = [
   {
     id: "mafia",
     title: "Mafia",
-    category: "Mobile game · In development",
+    category: "Mobile game",
+    status: "In development",
     description: "A companion for the social deduction game that deals secret roles and uses a voice host to guide the table.",
     image: { width: 912, height: 600, alt: "Three illustrated secret role cards from Mafia" },
   },

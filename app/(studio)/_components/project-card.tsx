@@ -18,7 +18,9 @@ export default function ProjectCard({
         />
       </div>
       <div className="project-copy">
-        <p className="project-category">{project.category}</p>
+        <p className="project-category">
+          {project.category}{project.status && ` · ${project.status}`}
+        </p>
         <h3>{project.title}</h3>
         <p>{project.description}</p>
         {project.link && (

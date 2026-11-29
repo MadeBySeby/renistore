@@ -254,7 +254,54 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.project-card-featured + .studio-project-grid {
   margin-top: clamp(2rem, 5.5vw, 5rem);
+}
+
+.studio-sort {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .65rem;
+  margin-bottom: 1.5rem;
+  color: var(--muted);
+  font-size: .9rem;
+  font-weight: 500;
+}
+
+.studio-sort-control { position: relative; }
+
+.studio-sort-control::after {
+  position: absolute;
+  top: calc(50% - .25rem);
+  right: .9rem;
+  width: .45rem;
+  height: .45rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  pointer-events: none;
+  content: "";
+}
+
+.studio-sort select {
+  appearance: none;
+  min-width: 9rem;
+  min-height: 2.75rem;
+  padding: .45rem 2rem .45rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: .28rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.studio-sort select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .studio-page-intro { padding-block: clamp(3.25rem, 6.6vw, 6rem); }
