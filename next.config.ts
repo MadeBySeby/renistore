@@ -1,15 +1,16 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { portfolioHost, portfolioPath } from "./lib/site-path";
 
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
-const basePath = process.env.BRANCH === "madebyseby" ? "/projects/renistore" : "";
+const basePath = process.env.BRANCH === "madebyseby" ? portfolioPath : "";
 
 const nextConfig: NextConfig = {
   basePath,
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
   ...(basePath && {
-    experimental: { serverActions: { allowedOrigins: ["madebyseby.com"] } },
+    experimental: { serverActions: { allowedOrigins: [portfolioHost] } },
   }),
 };
 

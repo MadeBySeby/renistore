@@ -1,4 +1,5 @@
 import { updateSession } from "@/lib/supabase/middleware";
+import { portfolioHost, portfolioPath } from "@/lib/site-path";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
@@ -18,7 +19,16 @@ function redirectTo(request: NextRequest, pathname: string) {
 }
 
 export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { basePath, hostname, pathname } = request.nextUrl;
+
+  // Netlify runs middleware at the edge before applying its routing rules.
+  if (
+    !basePath &&
+    hostname === portfolioHost &&
+    (pathname === "/" || pathname === portfolioPath || pathname.startsWith(`${portfolioPath}/`))
+  ) {
+    return NextResponse.next();
+  }
 
   if (pathname === "/") {
     return redirectTo(request, `/${defaultLocale}`);
