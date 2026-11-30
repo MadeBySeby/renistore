@@ -306,6 +306,9 @@ html[lang="ka"] .studio-hero h1 { max-width: 20ch; }
   background: #121720;
 }
 
+.project-image-artwear { background: #050a17; }
+.project-image-artwear img { width: 100%; height: 100%; object-fit: contain; }
+
 .project-image-renistore img,
 .project-image-mafia img,
 .project-image-spy img,
@@ -490,7 +493,7 @@ html[lang="ka"] .studio-hero h1 { max-width: 20ch; }
   gap: clamp(1.5rem, 3vw, 2.5rem);
 }
 
-.studio-selected-projects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.studio-current-secondary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .studio-project-section { margin-bottom: clamp(3rem, 6vw, 5rem); }
 .studio-current-secondary .project-card-text { padding: clamp(1.25rem, 3vw, 2rem); border-radius: .65rem; background: var(--surface); }
 .studio-selected-projects .project-image-renistore { aspect-ratio: 1.52; }

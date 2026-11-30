@@ -74,6 +74,15 @@ export const projects: readonly Project[] = [
     category: "store",
     description: { en: studioCopy.en.artwear, ka: studioCopy.ka.artwear },
     skills: ["Node.js", "Image generation APIs"],
+    image: {
+      width: 1280,
+      height: 800,
+      alt: {
+        en: "Artwear’s T-shirt designer with a shirt preview, artwork library, and AI image prompt",
+        ka: "Artwear-ის მაისურის დიზაინერი მაისურის მაკეტით, დიზაინების ბიბლიოთეკითა და AI სურათის შესაქმნელი ველით",
+      },
+    },
+    link: { href: "https://artwear.ge/", action: "store" },
   },
   {
     id: "setflow",
@@ -188,6 +197,6 @@ export const projects: readonly Project[] = [
 ];
 
 export const currentProjects = projects.filter((project) => project.current);
-const independentProjects = projects.filter((project) => !project.current);
-export const selectedProjects = independentProjects.slice(0, 2);
-export const otherProjects = independentProjects.slice(2);
+const remainingProjects = projects.filter((project) => !project.current);
+export const selectedProjects = remainingProjects.slice(0, 3);
+export const otherProjects = remainingProjects.slice(selectedProjects.length);
