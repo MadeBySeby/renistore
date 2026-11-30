@@ -134,12 +134,12 @@ export function Skills({ locale }: LocaleProps) {
             </section>
           ))}
         </div>
-        <section className="studio-foundations" aria-labelledby="foundations-title">
+        <section className="studio-foundations" aria-labelledby="coursework-title">
           <div>
-            <h2 id="foundations-title">{copy.foundations}</h2>
-            <p>{copy.foundationsIntro}</p>
+            <h2 id="coursework-title">{copy.coursework}</h2>
+            <p>{copy.courseworkIntro}</p>
           </div>
-          <SkillList skills={["Git / GitHub", "Python", `.NET (${copy.basic})`]} />
+          <SkillList skills={[".NET", "C#", "C++", "Python", "SQL"]} />
         </section>
       </div>
     </div>
