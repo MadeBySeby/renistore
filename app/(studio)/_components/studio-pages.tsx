@@ -85,7 +85,7 @@ export function About({ locale }: LocaleProps) {
               <p className="studio-timeline-period">
                 <time dateTime={job.start.dateTime}>{job.start.label[locale]}</time>
                 <span> — </span>
-                {job.end ? <time dateTime={job.end.dateTime}>{job.end.label[locale]}</time> : <span>{copy.present}</span>}
+                {job.end ? <time dateTime={job.end.dateTime}>{job.end.label[locale]}</time> : <span className="studio-status">{copy.present}</span>}
               </p>
               <article className="studio-timeline-content">
                 <h3>{job.company}</h3>

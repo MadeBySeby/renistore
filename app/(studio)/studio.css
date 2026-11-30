@@ -24,6 +24,9 @@
   --soft: #edf2f5;
   --accent: #326c85;
   --accent-soft: #e7f0f3;
+  --status-ink: #27553e;
+  --status-surface: #e9f0e9;
+  --status-rule: #668671;
   --gutter: clamp(1.25rem, 5vw, 4rem);
   display: flex;
   min-height: 100vh;
@@ -43,6 +46,9 @@ html[data-studio-theme="dark"] .studio-body {
   --soft: #1e303b;
   --accent: #a0cce0;
   --accent-soft: #223b49;
+  --status-ink: #b3d6bd;
+  --status-surface: #1e3029;
+  --status-rule: #78a88a;
 }
 
 .studio-body *, .studio-body *::before, .studio-body *::after { box-sizing: border-box; }
@@ -352,9 +358,16 @@ html[lang="ka"] .studio-hero h1 { max-width: 20ch; }
 .project-copy .studio-link { margin-top: .25rem; }
 
 .studio-status {
-  color: var(--muted);
+  display: inline-block;
+  padding: .12rem .5rem;
+  border-inline-start: 2px solid var(--status-rule);
+  border-start-end-radius: .18rem;
+  border-end-end-radius: .18rem;
+  background: var(--status-surface);
+  color: var(--status-ink);
   font-size: .875rem;
   font-weight: 500;
+  line-height: 1.5;
 }
 
 .project-skills { margin-top: .3rem; }
