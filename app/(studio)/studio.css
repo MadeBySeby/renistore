@@ -24,8 +24,6 @@
   --soft: #edf2f5;
   --accent: #326c85;
   --accent-soft: #e7f0f3;
-  --status-ink: #236045;
-  --status-surface: #e6f2ea;
   --gutter: clamp(1.25rem, 5vw, 4rem);
   display: flex;
   min-height: 100vh;
@@ -45,8 +43,6 @@ html[data-studio-theme="dark"] .studio-body {
   --soft: #1e303b;
   --accent: #a0cce0;
   --accent-soft: #223b49;
-  --status-ink: #afe2bf;
-  --status-surface: #193e31;
 }
 
 .studio-body *, .studio-body *::before, .studio-body *::after { box-sizing: border-box; }
@@ -356,27 +352,9 @@ html[lang="ka"] .studio-hero h1 { max-width: 20ch; }
 .project-copy .studio-link { margin-top: .25rem; }
 
 .studio-status {
-  display: inline-flex;
-  align-items: center;
-  gap: .45rem;
-  width: fit-content;
-  margin-bottom: .4rem;
-  padding: .2rem .6rem;
-  border-radius: 2rem;
-  background: var(--status-surface);
-  color: var(--status-ink);
+  color: var(--muted);
   font-size: .875rem;
   font-weight: 500;
-  line-height: 1.5;
-}
-
-.studio-status::before {
-  width: .375rem;
-  height: .375rem;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: currentColor;
-  content: "";
 }
 
 .project-skills { margin-top: .3rem; }
@@ -469,14 +447,11 @@ html[lang="ka"] .studio-hero h1 { max-width: 20ch; }
 .studio-timeline-entry { position: relative; display: grid; grid-template-columns: 11rem minmax(0, 1fr); column-gap: 2rem; padding-bottom: 3.5rem; }
 .studio-timeline-entry::before { position: absolute; left: 13rem; top: 1rem; bottom: -1rem; border-left: 1px solid var(--line); content: ""; }
 .studio-timeline-entry::after { position: absolute; left: calc(13rem - .3125rem); top: .7rem; width: .625rem; height: .625rem; border: 1.5px solid var(--muted); border-radius: 50%; background: var(--paper); content: ""; }
-.studio-timeline-current::after { border-color: var(--ink); background: var(--ink); box-shadow: 0 0 0 .3rem var(--soft); }
 .studio-timeline-entry:last-child { padding-bottom: 0; }
 .studio-timeline-entry:last-child::before { display: none; }
 .studio-timeline-period { padding-top: .4rem; color: var(--muted); font-size: .9375rem; }
 .studio-timeline-content { min-width: 0; padding-left: 2rem; }
-.studio-timeline-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.25rem; }
-.studio-timeline-heading h3 { font-size: clamp(1.65rem, 3vw, 2.25rem); }
-.studio-timeline-heading .studio-status { margin-bottom: 0; }
+.studio-timeline-content h3 { font-size: clamp(1.65rem, 3vw, 2.25rem); }
 .studio-body .studio-timeline-role { margin-top: .65rem; font-weight: 500; }
 .studio-body .studio-timeline-description { max-width: 44rem; margin-top: .9rem; color: var(--muted); }
 

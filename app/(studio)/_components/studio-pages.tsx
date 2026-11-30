@@ -81,17 +81,14 @@ export function About({ locale }: LocaleProps) {
         </div>
         <ol className="studio-timeline" role="list">
           {experience.map((job) => (
-            <li key={job.company} className={`studio-timeline-entry${job.end ? "" : " studio-timeline-current"}`}>
+            <li key={job.company} className="studio-timeline-entry">
               <p className="studio-timeline-period">
                 <time dateTime={job.start.dateTime}>{job.start.label[locale]}</time>
                 <span> — </span>
                 {job.end ? <time dateTime={job.end.dateTime}>{job.end.label[locale]}</time> : <span>{copy.present}</span>}
               </p>
               <article className="studio-timeline-content">
-                <div className="studio-timeline-heading">
-                  <h3>{job.company}</h3>
-                  {!job.end && <span className="studio-status">{copy.currentRole}</span>}
-                </div>
+                <h3>{job.company}</h3>
                 <p className="studio-timeline-role">{job.role[locale]}</p>
                 <p className="studio-timeline-description">{copy[job.description]}</p>
               </article>

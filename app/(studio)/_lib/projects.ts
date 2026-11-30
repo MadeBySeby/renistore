@@ -1,5 +1,5 @@
 import type { Localized, StudioPath } from "./locales";
-import type { studioCopy } from "./studio-copy";
+import { studioCopy } from "./studio-copy";
 
 export type Project = {
   id: string;
@@ -67,6 +67,13 @@ export const projects: readonly Project[] = [
     skills: ["React Native", "Expo", "REST APIs"],
     image: { width: 420, height: 843, alt: { en: "Warehouse PDA’s parcel and shelf scanning screen", ka: "ამანათისა და თაროს სკანირების ეკრანი" } },
     link: { href: "https://apps.apple.com/app/warehouse-pda/id6785885110", action: "appStore" },
+  },
+  {
+    id: "artwear",
+    title: "Artwear",
+    category: "store",
+    description: { en: studioCopy.en.artwear, ka: studioCopy.ka.artwear },
+    skills: ["Node.js", "Image generation APIs"],
   },
   {
     id: "setflow",
