@@ -9,6 +9,9 @@ import PortfolioProjects from "./portfolio-projects";
 import ProjectCard from "./project-card";
 import SkillList from "./skill-list";
 import SkillIcon from "./skill-icon";
+import { FiArrowRight, FiMapPin } from "react-icons/fi";
+import { vizrunot, vizrunotCopy } from "../_lib/vizrunot";
+import { VizrunotSpotlight } from "./vizrunot";
 import CurrentProjects from "./current-projects";
 
 type LocaleProps = { locale: Locale };
@@ -19,17 +22,23 @@ export function Home({ locale }: LocaleProps) {
   return (
     <div className="studio-wrap">
       <section className="studio-hero" aria-labelledby="home-title">
-        <p className="studio-eyebrow">{copy.homeEyebrow}</p>
-        <h1 id="home-title">{copy.homeTitle}</h1>
-        <p>{copy.homeIntro}</p>
-        <Link className="studio-button" href={studioPath(locale, "/portfolio")}>{copy.viewPortfolio}</Link>
+        <div className="studio-intro">
+          <p className="studio-eyebrow"><FiMapPin aria-hidden="true" />{copy.homeEyebrow}</p>
+          <h1 id="home-title">{copy.homeTitle}</h1>
+          <p>{copy.homeIntro}</p>
+          <div className="studio-about-links">
+            <Link className="studio-button" href={studioPath(locale, "/portfolio")}>{copy.viewPortfolio}<FiArrowRight aria-hidden="true" /></Link>
+            <Link className="studio-link" href={studioPath(locale, "/about")}>{copy.aboutTitle}</Link>
+          </div>
+        </div>
+        <VizrunotSpotlight locale={locale} />
       </section>
       <section className="studio-work" aria-labelledby="current-projects-title">
         <div className="studio-section-heading">
           <h2 id="current-projects-title">{copy.currentProjects}</h2>
           <Link href={studioPath(locale, "/portfolio")} className="studio-link">{copy.allProjects}</Link>
         </div>
-        <CurrentProjects locale={locale} />
+        <CurrentProjects locale={locale} showLead={false} />
       </section>
       <section className="studio-work" aria-labelledby="featured-title">
         <div className="studio-section-heading">
@@ -52,7 +61,7 @@ export function Portfolio({ locale }: LocaleProps) {
         <h1>{copy.nav["/portfolio"]}</h1>
         <p>{copy.portfolioIntro}</p>
       </header>
-      <section className="studio-work" aria-label={copy.projects}>
+      <section className="studio-work studio-portfolio-work" aria-label={copy.projects}>
         <PortfolioProjects locale={locale} />
       </section>
     </div>
@@ -90,7 +99,12 @@ export function About({ locale }: LocaleProps) {
               <article className="studio-timeline-content">
                 <h3>{job.company}</h3>
                 <p className="studio-timeline-role">{job.role[locale]}</p>
-                <p className="studio-timeline-description">{copy[job.description]}</p>
+                <p className="studio-timeline-description">
+                  {job.description === "vizrunot" ? vizrunotCopy[locale].timeline : copy[job.description]}
+                </p>
+                {job.description === "vizrunot" && (
+                  <Link className="studio-link" href={studioPath(locale, vizrunot.link.page)}>{copy.actions.caseStudy}</Link>
+                )}
               </article>
             </li>
           ))}
@@ -124,7 +138,7 @@ export function Skills({ locale }: LocaleProps) {
                 <ul role="list">
                   {group.projects.map((id) => (
                     <li key={id}>
-                      <Link href={`${studioPath(locale, "/portfolio")}#${id}`}>
+                      <Link href={id === vizrunot.id ? studioPath(locale, vizrunot.link.page) : `${studioPath(locale, "/portfolio")}#${id}`}>
                         {projects.find((project) => project.id === id)?.title}
                       </Link>
                     </li>

@@ -1,4 +1,5 @@
 import type { Localized, StudioPath } from "./locales";
+import { vizrunot } from "./vizrunot";
 import { studioCopy } from "./studio-copy";
 
 export type Project = {
@@ -15,6 +16,7 @@ export type Project = {
 };
 
 export const projects: readonly Project[] = [
+  vizrunot,
   {
     id: "terminal",
     title: "Terminal",

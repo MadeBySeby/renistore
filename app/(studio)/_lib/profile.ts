@@ -1,7 +1,14 @@
-// Work dates and profile link verified against MyCvMain1.pdf (29 November 2026).
+// Employment dates come from the CV. Vizrunot is independent work.
 export const linkedInUrl = "https://www.linkedin.com/in/dato-sebiskveradze-84aba6348/";
 
 export const experience = [
+  {
+    company: "Vizrunot.ge",
+    description: "vizrunot",
+    role: { en: "Full-stack developer, independent project", ka: "Full-Stack დეველოპერი, დამოუკიდებელი პროექტი" },
+    start: { dateTime: "2026-12", label: { en: "Dec 2026", ka: "დეკემბერი 2026" } },
+    end: null,
+  },
   {
     company: "SpaceCargo",
     description: "spaceCargo",

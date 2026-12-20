@@ -3,6 +3,8 @@ import Link from "next/link";
 import { studioPath, type Locale } from "../_lib/locales";
 import type { Project } from "../_lib/projects";
 import { studioCopy } from "../_lib/studio-copy";
+import { vizrunot } from "../_lib/vizrunot";
+import { VizrunotScreens } from "./vizrunot";
 import SkillList from "./skill-list";
 
 export default function ProjectCard({
@@ -16,16 +18,18 @@ export default function ProjectCard({
 }) {
   const copy = studioCopy[locale];
   const { image, link } = project;
+  const hasScreens = project.id === vizrunot.id;
   const cardClass = [
     "project-card",
     featured && "project-card-featured",
-    !image && "project-card-text",
+    !image && !hasScreens && "project-card-text",
     link && "page" in link && "project-card-detail",
   ].filter(Boolean).join(" ");
   const label = link && copy.actions[link.action];
 
   return (
     <article className={cardClass} id={project.id}>
+      {hasScreens && <VizrunotScreens locale={locale} eager={featured} />}
       {image && (
         <div className={`project-image project-image-${project.id}`}>
           <Image
