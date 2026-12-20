@@ -42,9 +42,9 @@ export const studioCopy = {
     present: "Present",
     skillsIntro: "The tools I use to build mobile apps, websites, backend services and games.",
     skillGroups: {
-      mobile: { title: "Mobile & terminals", description: "Touch-first interfaces, camera scanning, and the flows that connect people to a service." },
+      mobile: { title: "Mobile & terminals", description: "I build mobile apps for tasks like planning workouts offline in SetFlow and scanning parcels at SpaceCargo." },
       web: { title: "Web & storefronts", description: "Responsive interfaces, bilingual catalogs, checkout, and the dashboards behind them." },
-      backend: { title: "Backend & live data", description: "I use WebSockets for chat updates, PostgreSQL to check permissions and Cloudflare Workers to handle photo uploads." },
+      backend: { title: "Backend & live data", description: "I use WebSockets for chat, Cloudflare Workers for photos and Supabase Edge Functions to check AI-generated exercise selections." },
       games: { title: "Games & motion", description: "Interactive game scenes, character animation, and motion that responds to the player." },
     },
     skillsInPractice: "Used in",
@@ -105,9 +105,9 @@ export const studioCopy = {
     present: "დღემდე",
     skillsIntro: "ტექნოლოგიები, რომლებსაც მობილური აპების, ვებსაიტების, სერვერული სისტემებისა და თამაშების შესაქმნელად ვიყენებ.",
     skillGroups: {
-      mobile: { title: "მობილური და ტერმინალები", description: "სენსორული ინტერფეისები, კამერით სკანირება და სერვისით სარგებლობის სრული პროცესი." },
+      mobile: { title: "მობილური და ტერმინალები", description: "ვქმნი მობილურ აპებს, რომლებითაც SetFlow-ში ინტერნეტის გარეშეც დაგეგმავ ვარჯიშს, SpaceCargo-ში კი ამანათს დაასკანერებ." },
       web: { title: "ვებ და ონლაინ მაღაზიები", description: "ადაპტირებადი ინტერფეისები, ორენოვანი კატალოგები, შეკვეთები და მართვის პანელები." },
-      backend: { title: "სერვერი და მონაცემები", description: "ჩატის განახლებისთვის ვიყენებ WebSocket-ს, წვდომის შესამოწმებლად PostgreSQL-ს, ფოტოების ატვირთვისთვის კი Cloudflare Workers-ს." },
+      backend: { title: "სერვერი და მონაცემები", description: "ჩატისთვის ვიყენებ WebSocket-ს, ფოტოების ასატვირთად Cloudflare Workers-ს, AI-ის მიერ შერჩეული ვარჯიშების შესამოწმებლად კი Supabase Edge Functions-ს." },
       games: { title: "თამაშები და ანიმაცია", description: "ინტერაქტიული სცენები, პერსონაჟების ანიმაცია და მოთამაშის მოქმედებაზე რეაგირება." },
     },
     skillsInPractice: "პროექტებში",
@@ -128,8 +128,8 @@ export const studioCopy = {
 };
 
 export const skills = [
-  { id: "mobile", tools: ["React Native", "Expo", "Expo Router", "TypeScript"], projects: ["vizrunot", "terminal", "spy", "warehouse-pda"] },
+  { id: "mobile", tools: ["React Native", "Expo", "Expo Router", "TypeScript"], projects: ["vizrunot", "setflow", "terminal", "spy", "warehouse-pda"] },
   { id: "web", tools: ["React", "Next.js", "JavaScript", "TypeScript", "Git / GitHub"], projects: ["vizrunot", "renistore", "artwear", "jokastic"] },
-  { id: "backend", tools: ["Node.js", "REST APIs", "WebSockets", "Socket.IO", "Supabase", "PostgreSQL", "Cloudflare Workers", "R2"], projects: ["vizrunot", "terminal", "renistore", "artwear"] },
+  { id: "backend", tools: ["Node.js", "REST APIs", "WebSockets", "Socket.IO", "Supabase", "PostgreSQL", "Cloudflare Workers", "R2", "Supabase Auth", "Edge Functions", "Gemini API", "OpenAI API"], projects: ["vizrunot", "setflow", "terminal", "renistore", "artwear"] },
   { id: "games", tools: ["PixiJS", "GSAP", "Spine 2D"], projects: ["shavi", "aviator"] },
 ] as const;

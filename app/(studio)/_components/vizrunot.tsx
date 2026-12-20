@@ -10,9 +10,9 @@ type Props = { locale: Locale };
 
 export function VizrunotScreens({ locale, eager = false }: Props & { eager?: boolean }) {
   return (
-    <div className="viz-screens" role="img" aria-label={vizrunotCopy[locale].screens}>
+    <div className="studio-screens" role="img" aria-label={vizrunotCopy[locale].screens}>
       {["feed", "chat"].map((screen) => (
-        <div className="viz-phone" key={screen}>
+        <div className="studio-phone" key={screen}>
           <Image
             src={`/studio-assets/vizrunot/${screen}.webp`}
             width={780}

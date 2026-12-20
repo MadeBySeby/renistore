@@ -286,6 +286,9 @@ html[lang="ka"] .studio-hero h1 { font-size: clamp(2.4rem, 5.2vw, 4.05rem); }
   content: "";
 }
 
+.project-actions { display: flex; flex-wrap: wrap; gap: .45rem 1.2rem; }
+.project-store-link { position: relative; z-index: 1; }
+
 .project-card-featured {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
@@ -333,13 +336,6 @@ html[lang="ka"] .studio-hero h1 { font-size: clamp(2.4rem, 5.2vw, 4.05rem); }
   height: 100%;
   object-fit: cover;
   object-position: center top;
-}
-
-.project-image-setflow img {
-  width: 43%;
-  margin-top: 1.15rem;
-  border: .25rem solid #192429;
-  border-radius: .8rem;
 }
 
 .project-image-warehouse-pda, .project-image-lari {
@@ -584,14 +580,14 @@ html[lang="ka"] .studio-page-intro h1 { font-size: clamp(2.4rem, 5.7vw, 5.2rem);
   font-size: .92rem;
 }
 
-/* Product screens are the same sample profiles used for Vizrunot’s launch artwork. */
+/* Paired app previews for the portfolio and project pages. */
 .studio-spotlight {
   display: block;
   text-decoration: none;
   border-radius: 1.25rem;
 }
 
-.viz-screens {
+.studio-screens {
   position: relative;
   isolation: isolate;
   aspect-ratio: 1.52;
@@ -601,7 +597,7 @@ html[lang="ka"] .studio-page-intro h1 { font-size: clamp(2.4rem, 5.7vw, 5.2rem);
   container-type: inline-size;
 }
 
-.viz-phone {
+.studio-phone {
   position: absolute;
   top: 10%;
   left: 13%;
@@ -613,8 +609,8 @@ html[lang="ka"] .studio-page-intro h1 { font-size: clamp(2.4rem, 5.7vw, 5.2rem);
   transform: rotate(-8deg);
 }
 
-.viz-phone img { width: 100%; border-radius: 3.75cqw; }
-.viz-phone + .viz-phone { left: 51%; top: 19%; transform: rotate(8deg); }
+.studio-phone img { width: 100%; border-radius: 3.75cqw; }
+.studio-phone + .studio-phone { left: 51%; top: 19%; transform: rotate(8deg); }
 
 .spotlight-label {
   display: flex;
@@ -632,9 +628,35 @@ html[lang="ka"] .studio-page-intro h1 { font-size: clamp(2.4rem, 5.7vw, 5.2rem);
 .studio-timeline-content .studio-link { display: inline-block; margin-top: .8rem; }
 .case-back { display: inline-flex; align-items: center; gap: .6rem; margin-top: 2rem; text-underline-offset: .25rem; }
 .case-intro { padding-top: 2.5rem; }
-.case-intro .viz-screens { aspect-ratio: 1.03; }
-.case-intro .viz-phone { top: 7%; }
-.case-intro .viz-phone + .viz-phone { top: 12%; }
+.case-intro .studio-screens { aspect-ratio: 1.03; }
+.case-intro .studio-phone { top: 7%; }
+.case-intro .studio-phone + .studio-phone { top: 12%; }
+.setflow-screens { background: #bcecd6; }
+.setflow-screens .studio-phone { background: #0c1424; }
+.setflow-intro .studio-screens { aspect-ratio: .93; }
+.setflow-intro .studio-phone { left: 5%; width: 42%; top: 6%; transform: none; }
+.setflow-intro .studio-phone + .studio-phone { left: 51%; width: 44%; top: 8%; transform: none; }
+.setflow-intro .studio-phone a { display: block; border-radius: inherit; cursor: zoom-in; }
+.setflow-intro .studio-phone a:focus-visible { outline-color: #0c1424; }
+.setflow-intro h2 { font-size: 1.35rem; margin-top: 2rem; }
+.setflow-intro h2 + p, .setflow-options + p { font-size: 1rem; margin-top: .65rem; }
+.setflow-options { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: 1rem; }
+.setflow-options button {
+  appearance: none;
+  padding: .55rem .85rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  font: inherit;
+  font-weight: 700;
+  font-size: .9rem;
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+}
+.setflow-options button:hover { border-color: var(--ink); }
+.setflow-options button[aria-pressed="true"] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.setflow-options + p { min-height: 3.2em; }
 .case-work { display: grid; grid-template-columns: 1fr 1.65fr; gap: 2rem; }
 .case-work h2, .case-app h2 { font-size: clamp(1.8rem, 3vw, 2.45rem); }
 .case-list { display: grid; gap: 2rem; }
@@ -649,7 +671,7 @@ html[lang="ka"] .studio-page-intro h1 { font-size: clamp(2.4rem, 5.7vw, 5.2rem);
   .studio-hero h1 { font-size: clamp(2.1rem, 11vw, 4rem); }
   html[lang="ka"] .studio-hero h1 { font-size: clamp(2rem, 10.5vw, 3.85rem); }
   .studio-hero p { max-width: 39rem; }
-  .studio-spotlight, .case-intro .viz-screens { width: min(100%, 36rem); }
+  .studio-spotlight, .case-intro .studio-screens { width: min(100%, 36rem); }
   .studio-project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

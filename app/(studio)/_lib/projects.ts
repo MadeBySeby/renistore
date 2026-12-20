@@ -1,4 +1,5 @@
 import type { Localized, StudioPath } from "./locales";
+import { setflow } from "./setflow";
 import { vizrunot } from "./vizrunot";
 import { studioCopy } from "./studio-copy";
 
@@ -8,6 +9,7 @@ export type Project = {
   category: keyof typeof studioCopy.en.types;
   current?: "work" | "collaboration";
   description: Localized;
+  appStore?: string;
   skills?: readonly string[];
   image?: { width: number; height: number; alt: Localized };
   link?: {
@@ -30,6 +32,7 @@ export const projects: readonly Project[] = [
     image: { width: 1920, height: 1280, alt: { en: "SpaceCargo Terminal’s client screen with code entry, QR sign-in, and operator support", ka: "SpaceCargo-ს ტერმინალის მომხმარებლის ეკრანი კოდის შესაყვანად, QR-ით ავტორიზაციისთვის და ოპერატორთან დასაკავშირებლად" } },
     link: { page: "/portfolio/terminal", action: "terminalScreens" },
   },
+  setflow,
   {
     id: "spy",
     title: "Spy",
@@ -85,18 +88,6 @@ export const projects: readonly Project[] = [
       },
     },
     link: { href: "https://artwear.ge/", action: "store" },
-  },
-  {
-    id: "setflow",
-    title: "SetFlow",
-    category: "mobile",
-    description: {
-      en: "A fitness app with workout plans, an exercise library, and animated exercise guides.",
-      ka: "ფიტნეს აპი სავარჯიშო გეგმებით, ვარჯიშების კატალოგითა და ანიმაციური ინსტრუქციებით.",
-    },
-    skills: ["React Native", "Expo", "REST APIs"],
-    image: { width: 322, height: 700, alt: { en: "SetFlow’s mobile workout screen", ka: "SetFlow-ის ვარჯიშის ეკრანი" } },
-    link: { href: "https://apps.apple.com/app/setflow-fitness/id6758101767", action: "appStore" },
   },
   {
     id: "lari",
@@ -200,5 +191,5 @@ export const projects: readonly Project[] = [
 
 export const currentProjects = projects.filter((project) => project.current);
 const remainingProjects = projects.filter((project) => !project.current);
-export const selectedProjects = remainingProjects.slice(0, 3);
+export const selectedProjects = remainingProjects.slice(0, 4);
 export const otherProjects = remainingProjects.slice(selectedProjects.length);

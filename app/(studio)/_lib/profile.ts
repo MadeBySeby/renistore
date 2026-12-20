@@ -1,4 +1,4 @@
-// Employment dates come from the CV. Vizrunot is independent work.
+// Employment dates come from the CV. SetFlow starts at the first project commit.
 export const linkedInUrl = "https://www.linkedin.com/in/dato-sebiskveradze-84aba6348/";
 
 export const experience = [
@@ -7,6 +7,13 @@ export const experience = [
     description: "vizrunot",
     role: { en: "Full-stack developer, independent project", ka: "Full-Stack დეველოპერი, დამოუკიდებელი პროექტი" },
     start: { dateTime: "2026-12", label: { en: "Dec 2026", ka: "დეკემბერი 2026" } },
+    end: null,
+  },
+  {
+    company: "SetFlow",
+    description: "setflow",
+    role: { en: "Mobile developer, independent project", ka: "მობილური აპების დეველოპერი, დამოუკიდებელი პროექტი" },
+    start: { dateTime: "2025-08", label: { en: "Aug 2025", ka: "აგვისტო 2025" } },
     end: null,
   },
   {

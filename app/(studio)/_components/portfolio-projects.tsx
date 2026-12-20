@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import type { Locale } from "../_lib/locales";
-import { projects, selectedProjects, otherProjects, type Project } from "../_lib/projects";
+import { projects, otherProjects, type Project } from "../_lib/projects";
 import { studioCopy } from "../_lib/studio-copy";
 import ProjectCard from "./project-card";
+import SelectedProjects from "./selected-projects";
 import CurrentProjects from "./current-projects";
 
 type SortOrder = keyof typeof studioCopy.en.sortOptions;
@@ -41,9 +42,7 @@ export default function PortfolioProjects({ locale }: { locale: Locale }) {
           </section>
           <section className="studio-project-section" aria-labelledby="selected-projects-title">
             <div className="studio-section-heading"><h2 id="selected-projects-title">{copy.featured}</h2></div>
-            <div className="studio-project-grid studio-selected-projects">
-              {selectedProjects.map((project) => <ProjectCard key={project.id} project={project} locale={locale} />)}
-            </div>
+            <SelectedProjects locale={locale} />
           </section>
           <div className="studio-section-heading"><h2>{copy.otherProjects}</h2></div>
         </>

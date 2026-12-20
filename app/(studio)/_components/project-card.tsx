@@ -5,6 +5,8 @@ import type { Project } from "../_lib/projects";
 import { studioCopy } from "../_lib/studio-copy";
 import { vizrunot } from "../_lib/vizrunot";
 import { VizrunotScreens } from "./vizrunot";
+import { setflow } from "../_lib/setflow";
+import SetFlowScreens from "./setflow-screens";
 import SkillList from "./skill-list";
 
 export default function ProjectCard({
@@ -18,18 +20,19 @@ export default function ProjectCard({
 }) {
   const copy = studioCopy[locale];
   const { image, link } = project;
-  const hasScreens = project.id === vizrunot.id;
+  const Screens = project.id === vizrunot.id ? VizrunotScreens
+    : project.id === setflow.id ? SetFlowScreens : null;
   const cardClass = [
     "project-card",
     featured && "project-card-featured",
-    !image && !hasScreens && "project-card-text",
+    !image && !Screens && "project-card-text",
     link && "page" in link && "project-card-detail",
   ].filter(Boolean).join(" ");
   const label = link && copy.actions[link.action];
 
   return (
     <article className={cardClass} id={project.id}>
-      {hasScreens && <VizrunotScreens locale={locale} eager={featured} />}
+      {Screens && <Screens locale={locale} eager={featured} />}
       {image && (
         <div className={`project-image project-image-${project.id}`}>
           <Image
@@ -59,9 +62,16 @@ export default function ProjectCard({
           </div>
         )}
         {link && ("page" in link ? (
-          <Link className="studio-link project-detail-link" href={studioPath(locale, link.page)}>
-            {label}
-          </Link>
+          <div className="project-actions">
+            <Link className="studio-link project-detail-link" href={studioPath(locale, link.page)}>
+              {label}
+            </Link>
+            {project.appStore && (
+              <a className="studio-link project-store-link" href={project.appStore}>
+                {copy.actions.appStore}
+              </a>
+            )}
+          </div>
         ) : (
           <a className="studio-link" href={typeof link.href === "string" ? link.href : link.href[locale]} aria-label={`${label} · ${project.title}`}>
             {label}
