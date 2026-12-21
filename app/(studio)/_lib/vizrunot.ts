@@ -22,7 +22,7 @@ export const vizrunotCopy = {
     timeline: "I’m building Vizrunot for neighbours who look after street animals in Georgia. I designed the web and iOS apps, built the database and added real-time chat and photo uploads.",
     ios: "Vizrunot on iOS",
     releaseStatus: "The iOS app is under review for the App Store. I’ll add the download link here once it’s available. The screenshots show sample data.",
-    shots: ["Buba in the animal feed", "Animals on the district map", "Food, water and sightings on Buba’s profile"],
+    shots: ["Requests for food, water and foster care in Tbilisi", "Neighbours planning Buba’s next meal in the group chat", "Instagram Story card asking for food for Buba"],
   },
   ka: {
     latest: "ახალი პროექტი",
@@ -32,6 +32,6 @@ export const vizrunotCopy = {
     timeline: "ვქმნი პლატფორმას მათთვის, ვინც საქართველოში ქუჩის ცხოველებზე ზრუნავს. დავაპროექტე ვებსაიტი და iOS აპი, ავაწყვე მონაცემთა ბაზა და დავამატე ჩატი და ფოტოების ატვირთვის ფუნქცია.",
     ios: "ვიზრუნოთ iOS-ზე",
     releaseStatus: "Apple ახლა iOS აპს განიხილავს. როგორც კი აპი App Store-ში გამოჩნდება, ჩამოტვირთვის ბმულს აქ დავამატებ. სურათებზე ნაჩვენებია საცდელი მონაცემები.",
-    shots: ["ბუბა ამბების გვერდზე", "ცხოველები უბნის რუკაზე", "კვება, წყალი და ნახვები ბუბას პროფილზე"],
+    shots: ["დახმარების გვერდი თბილისში საკვების, წყლისა და დროებითი თავშესაფრის მოთხოვნებით", "ბუბას ზრუნვის ჯგუფში მეზობლები თანხმდებიან, ვინ რას გააკეთებს", "ბუბასთვის საკვების თხოვნის ბარათი Instagram-ის სთორისთვის"],
   },
 };
