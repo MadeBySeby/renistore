@@ -2,18 +2,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { FaLinkedinIn } from "react-icons/fa6";
 import { studioPath, type Locale } from "../_lib/locales";
-import { projects } from "../_lib/projects";
-import { experience, linkedInUrl } from "../_lib/profile";
+import { getProject } from "../_lib/projects";
+import { employment, independent, linkedInUrl } from "../_lib/profile";
 import { skills, studioCopy } from "../_lib/studio-copy";
 import PortfolioProjects from "./portfolio-projects";
-import SelectedProjects from "./selected-projects";
+import ProjectGroup from "./project-group";
+import { caseCopy } from "../_lib/case-copy";
+import CaseDetails from "./case-details";
 import { setflow, setflowCopy } from "../_lib/setflow";
 import SkillList from "./skill-list";
 import SkillIcon from "./skill-icon";
 import { FiArrowRight, FiMapPin } from "react-icons/fi";
 import { vizrunot, vizrunotCopy } from "../_lib/vizrunot";
 import { VizrunotSpotlight } from "./vizrunot";
-import CurrentProjects from "./current-projects";
 
 type LocaleProps = { locale: Locale };
 
@@ -36,16 +37,16 @@ export function Home({ locale }: LocaleProps) {
       </section>
       <section className="studio-work" aria-labelledby="current-projects-title">
         <div className="studio-section-heading">
-          <h2 id="current-projects-title">{copy.currentProjects}</h2>
+          <h2 id="current-projects-title">{copy.professional}</h2>
           <Link href={studioPath(locale, "/portfolio")} className="studio-link">{copy.allProjects}</Link>
         </div>
-        <CurrentProjects locale={locale} showLead={false} />
+        <ProjectGroup group="professional" locale={locale} home />
       </section>
       <section className="studio-work" aria-labelledby="featured-title">
         <div className="studio-section-heading">
           <h2 id="featured-title">{copy.featured}</h2>
         </div>
-        <SelectedProjects locale={locale} />
+        <ProjectGroup group="featured" locale={locale} home />
       </section>
     </div>
   );
@@ -72,9 +73,15 @@ export function About({ locale }: LocaleProps) {
   const roles = {
     vizrunot: { text: vizrunotCopy[locale].timeline, page: vizrunot.link.page },
     setflow: { text: setflowCopy[locale].timeline, page: setflow.link.page },
-    spaceCargo: { text: copy.spaceCargo, page: null },
+    spaceCargo: { text: copy.spaceCargo, page: "/portfolio/terminal" },
+    shavi: { text: getProject("shavi").description[locale], page: null },
+    spy: { text: getProject("spy").description[locale], page: "/portfolio/spy" },
     artwear: { text: copy.artwear, page: null },
-  };
+  } as const;
+  const timelines = [
+    { id: "experience", jobs: employment },
+    { id: "independent", jobs: independent },
+  ] as const;
 
   return (
     <div className="studio-wrap">
@@ -89,31 +96,37 @@ export function About({ locale }: LocaleProps) {
           </a>
         </div>
       </header>
-      <section className="studio-work" aria-labelledby="experience-title">
-        <div className="studio-section-heading">
-          <h2 id="experience-title">{copy.experience}</h2>
-        </div>
-        <ol className="studio-timeline" role="list">
-          {experience.map((job) => {
-            const { text, page } = roles[job.description];
-            return (
-              <li key={job.company} className="studio-timeline-entry">
-                <p className="studio-timeline-period">
-                  <time dateTime={job.start.dateTime}>{job.start.label[locale]}</time>
-                  <span> — </span>
-                  {job.end ? <time dateTime={job.end.dateTime}>{job.end.label[locale]}</time> : <span className="studio-status">{copy.present}</span>}
-                </p>
-                <article className="studio-timeline-content">
-                  <h3>{job.company}</h3>
-                  <p className="studio-timeline-role">{job.role[locale]}</p>
-                  <p className="studio-timeline-description">{text}</p>
-                  {page && <Link className="studio-link" href={studioPath(locale, page)}>{copy.actions.caseStudy}</Link>}
-                </article>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+      {timelines.map(({ id, jobs }) => (
+        <section key={id} className="studio-work" aria-labelledby={`${id}-title`}>
+          <div className="studio-section-heading">
+            <h2 id={`${id}-title`}>{copy[id]}</h2>
+          </div>
+          <ol className="studio-timeline" role="list">
+            {jobs.map((job) => {
+              const { text, page } = roles[job.description];
+              return (
+                <li key={job.company} className="studio-timeline-entry">
+                  <p className="studio-timeline-period">
+                    {job.start ? (
+                      <>
+                        <time dateTime={job.start.dateTime}>{job.start.label[locale]}</time>
+                        <span> — </span>
+                        {job.end ? <time dateTime={job.end.dateTime}>{job.end.label[locale]}</time> : <span className="studio-status">{copy.present}</span>}
+                      </>
+                    ) : job.description === "spy" ? getProject("spy").highlight?.[locale] : copy.ongoingCollaboration}
+                  </p>
+                  <article className="studio-timeline-content">
+                    <h3>{job.company}</h3>
+                    <p className="studio-timeline-role">{job.role[locale]}</p>
+                    <p className="studio-timeline-description">{text}</p>
+                    {page && <Link className="studio-link" href={studioPath(locale, page)}>{copy.actions.caseStudy}</Link>}
+                  </article>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))}
     </div>
   );
 }
@@ -141,8 +154,7 @@ export function Skills({ locale }: LocaleProps) {
                 <span>{copy.skillsInPractice}</span>
                 <ul role="list">
                   {group.projects.map((id) => {
-                    const project = projects.find((item) => item.id === id);
-                    if (!project) return null;
+                    const project = getProject(id);
                     const href = project.link && "page" in project.link
                       ? studioPath(locale, project.link.page)
                       : `${studioPath(locale, "/portfolio")}#${id}`;
@@ -167,7 +179,8 @@ export function Skills({ locale }: LocaleProps) {
 
 export function TerminalGallery({ locale }: LocaleProps) {
   const copy = studioCopy[locale];
-  const project = projects.find(({ id }) => id === "terminal");
+  const project = getProject("terminal");
+  const cargo = caseCopy[locale].cargo;
   const screens = [
     { id: "client", src: "terminal.webp", ...copy.terminalScreens.client },
     { id: "staff", src: "terminal-staff.webp", ...copy.terminalScreens.staff },
@@ -176,17 +189,23 @@ export function TerminalGallery({ locale }: LocaleProps) {
   return (
     <div className="studio-wrap">
       <header className="studio-gallery-intro studio-page-intro">
-        <Link className="studio-link" href={studioPath(locale, "/portfolio")}>{copy.backToPortfolio}</Link>
-        <h1>Terminal</h1>
+        <Link className="studio-link" href={studioPath(locale, "/portfolio") + "#terminal"}>{copy.backToPortfolio}</Link>
+        <h1>{project.title}</h1>
         <span className="studio-status">{copy.currentWork}</span>
         <p>{copy.terminalIntro}</p>
-        {project?.skills && (
+        <dl className="cargo-facts">
+          {cargo.facts.map(([label, value]) => (
+            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+        {project.skills && (
           <div className="project-skills studio-terminal-skills">
             <p>{copy.skillsUsed}</p>
             <SkillList skills={project.skills} />
           </div>
         )}
       </header>
+      <CaseDetails heading={cargo.heading} details={cargo.details} />
       <div className="studio-work studio-terminal-gallery">
         <p className="studio-gallery-note">{copy.terminalDemo}</p>
         {screens.map((screen) => (
@@ -217,20 +236,22 @@ export function TerminalGallery({ locale }: LocaleProps) {
 
 export function MafiaGallery({ locale }: LocaleProps) {
   const copy = studioCopy[locale];
-  const project = projects.find(({ id }) => id === "mafia");
+  const project = getProject("mafia");
 
   return (
     <div className="studio-wrap">
       <header className="studio-gallery-intro studio-page-intro">
-        <Link className="studio-link" href={studioPath(locale, "/portfolio")}>{copy.backToPortfolio}</Link>
+        <Link className="studio-link" href={studioPath(locale, "/portfolio") + "#mafia"}>{copy.backToPortfolio}</Link>
         <h1>Mafia</h1>
-        {project?.skills && (
+        <p>{copy.mafiaIntro}</p>
+        {project.skills && (
           <div className="project-skills">
             <p>{copy.skillsUsed}</p>
             <SkillList skills={project.skills} />
           </div>
         )}
       </header>
+      <CaseDetails heading={copy.howItWorks} details={caseCopy[locale].mafia} />
       <div className="studio-work studio-gallery">
         {copy.mafiaShots.map((caption, index) => (
           <figure key={caption}>

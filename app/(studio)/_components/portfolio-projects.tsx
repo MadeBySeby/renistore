@@ -2,11 +2,10 @@
 
 import { useState } from "react";
 import type { Locale } from "../_lib/locales";
-import { projects, otherProjects, type Project } from "../_lib/projects";
+import { projects, projectGroups, type Project } from "../_lib/projects";
 import { studioCopy } from "../_lib/studio-copy";
 import ProjectCard from "./project-card";
-import SelectedProjects from "./selected-projects";
-import CurrentProjects from "./current-projects";
+import ProjectGroup from "./project-group";
 
 type SortOrder = keyof typeof studioCopy.en.sortOptions;
 
@@ -20,7 +19,7 @@ export default function PortfolioProjects({ locale }: { locale: Locale }) {
     category: (first: Project, second: Project) =>
       copy.types[first.category].localeCompare(copy.types[second.category], locale) || compareNames(first, second),
   };
-  const gridProjects = sortOrder === "featured" ? otherProjects : [...projects].sort(comparisons[sortOrder]);
+  const gridProjects = sortOrder === "featured" ? null : [...projects].sort(comparisons[sortOrder]);
 
   return (
     <>
@@ -34,22 +33,16 @@ export default function PortfolioProjects({ locale }: { locale: Locale }) {
           </select>
         </span>
       </div>
-      {sortOrder === "featured" && (
-        <>
-          <section className="studio-project-section" aria-labelledby="current-projects-title">
-            <div className="studio-section-heading"><h2 id="current-projects-title">{copy.currentProjects}</h2></div>
-            <CurrentProjects locale={locale} />
-          </section>
-          <section className="studio-project-section" aria-labelledby="selected-projects-title">
-            <div className="studio-section-heading"><h2 id="selected-projects-title">{copy.featured}</h2></div>
-            <SelectedProjects locale={locale} />
-          </section>
-          <div className="studio-section-heading"><h2>{copy.otherProjects}</h2></div>
-        </>
-      )}
-      <div className="studio-project-grid">
-        {gridProjects.map((project) => <ProjectCard key={project.id} project={project} locale={locale} />)}
-      </div>
+      {gridProjects ? (
+        <div className="studio-project-grid">
+          {gridProjects.map((project) => <ProjectCard key={project.id} project={project} locale={locale} />)}
+        </div>
+      ) : (Object.keys(projectGroups) as (keyof typeof projectGroups)[]).map((group) => (
+        <section key={group} className="studio-project-section" aria-labelledby={`${group}-title`}>
+          <div className="studio-section-heading"><h2 id={`${group}-title`}>{copy[group]}</h2></div>
+          <ProjectGroup group={group} locale={locale} />
+        </section>
+      ))}
     </>
   );
 }

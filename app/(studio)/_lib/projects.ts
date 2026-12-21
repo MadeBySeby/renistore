@@ -10,6 +10,8 @@ export type Project = {
   current?: "work" | "collaboration";
   description: Localized;
   appStore?: string;
+  storefront?: Localized;
+  highlight?: Localized;
   skills?: readonly string[];
   image?: { width: number; height: number; alt: Localized };
   link?: {
@@ -17,48 +19,19 @@ export type Project = {
   } & ({ href: string | Localized } | { page: StudioPath });
 };
 
-export const projects: readonly Project[] = [
-  vizrunot,
+const professional: readonly Project[] = [
   {
     id: "terminal",
-    title: "Terminal",
+    title: "SpaceCargo",
     category: "terminal",
     current: "work",
     description: {
-      en: "SpaceCargo’s self-service parcel terminal. I work on the customer pickup experience, staff workflows, and live parcel status updates.",
-      ka: "SpaceCargo-ს ამანათების თვითმომსახურების ტერმინალი. ვმუშაობ ამანათის მიღების პროცესზე, თანამშრომლების სამუშაო ფუნქციებსა და სტატუსების რეალურ დროში განახლებაზე.",
+      en: "I build SpaceCargo’s parcel terminals, staff websites and internal systems. More than 30 employees across 6+ departments use the warehouse tools I work on.",
+      ka: "SpaceCargo-ში ვქმნი ამანათების გაცემის ტერმინალებს, შიდა სისტემებსა და ვებსაიტებს. საწყობის პროგრამას სულ მცირე 6 განყოფილების 30-ზე მეტი თანამშრომელი იყენებს.",
     },
-    skills: ["React Native", "Expo", "TypeScript", "Socket.IO"],
+    skills: ["React Native", "Expo", "TypeScript", "Socket.IO", "Node.js"],
     image: { width: 1920, height: 1280, alt: { en: "SpaceCargo Terminal’s client screen with code entry, QR sign-in, and operator support", ka: "SpaceCargo-ს ტერმინალის მომხმარებლის ეკრანი კოდის შესაყვანად, QR-ით ავტორიზაციისთვის და ოპერატორთან დასაკავშირებლად" } },
-    link: { page: "/portfolio/terminal", action: "terminalScreens" },
-  },
-  setflow,
-  {
-    id: "spy",
-    title: "Spy",
-    category: "mobileGame",
-    description: {
-      en: "A Georgian and English pass-and-play party game. Read your secret card, answer carefully, and figure out who the spy is.",
-      ka: "ქართულ-ინგლისური წვეულების თამაში ერთი ტელეფონით. ნახე შენი ფარული ბარათი, ფრთხილად უპასუხე კითხვებს და გამოიცანი, ვინ არის ჯაშუში.",
-    },
-    skills: ["React Native", "Expo", "TypeScript"],
-    image: { width: 912, height: 600, alt: { en: "Spy artwork with six suspect cards", ka: "Spy-ის ილუსტრაცია ექვსი საეჭვო პერსონაჟის ბარათით" } },
-    link: { href: "https://apps.apple.com/app/spy-georgian-party-game/id6794738958", action: "appStore" },
-  },
-  {
-    id: "renistore",
-    title: "ReniStore",
-    category: "store",
-    description: {
-      en: "A bilingual streetwear store with a catalog, checkout, an admin dashboard, and AI price estimates.",
-      ka: "ქუჩის სტილის ტანსაცმლის ორენოვანი მაღაზია კატალოგით, შეკვეთის გაფორმებით, მართვის პანელითა და ფასის AI შეფასებით.",
-    },
-    skills: ["Next.js", "TypeScript", "Supabase"],
-    image: { width: 1120, height: 650, alt: { en: "ReniStore’s dark storefront", ka: "ReniStore-ის მაღაზიის მთავარი გვერდი" } },
-    link: {
-      href: { en: "https://madebyseby.com/projects/renistore/en", ka: "https://madebyseby.com/projects/renistore/ka" },
-      action: "store",
-    },
+    link: { page: "/portfolio/terminal", action: "caseStudy" },
   },
   {
     id: "warehouse-pda",
@@ -66,8 +39,8 @@ export const projects: readonly Project[] = [
     category: "mobile",
     current: "work",
     description: {
-      en: "An iOS app for SpaceCargo warehouse staff to scan parcels and track where they’re stored.",
-      ka: "iOS აპი SpaceCargo-ს საწყობის თანამშრომლებისთვის, რომლითაც ამანათებს ასკანერებენ და მათ ადგილმდებარეობას ამოწმებენ.",
+      en: "I work on the Android and iOS tools staff use to scan parcels, assign shelves and record transfers. Warehouse PDA is the iPhone app.",
+      ka: "საწყობის თანამშრომლები Android-სა და iOS-ზე ამანათებს ასკანერებენ, თაროს უთითებენ და გადატანას აღრიცხავენ. Warehouse PDA ამ პროგრამის iPhone-ის ვერსიაა.",
     },
     skills: ["React Native", "Expo", "REST APIs"],
     image: { width: 420, height: 843, alt: { en: "Warehouse PDA’s parcel and shelf scanning screen", ka: "ამანათისა და თაროს სკანირების ეკრანი" } },
@@ -90,12 +63,59 @@ export const projects: readonly Project[] = [
     link: { href: "https://artwear.ge/", action: "store" },
   },
   {
+    id: "shavi",
+    title: "Shavi",
+    category: "slot",
+    current: "collaboration",
+    description: {
+      en: "I collaborate with Shavi’s team on slot games. I connect Spine character animations to game events in PixiJS, from idle loops to reactions after a win.",
+      ka: "Shavi-ს გუნდთან ერთად სლოტებზე ვმუშაობ. PixiJS-ში თამაშის მოვლენებს Spine-ში შექმნილ ანიმაციებს ვუკავშირებ, მათ შორის პერსონაჟის რეაქციას მოგებაზე.",
+    },
+    skills: ["TypeScript", "PixiJS", "Spine 2D"],
+    link: { href: "https://stake.com/casino/group/shavi", action: "studio" },
+  },
+];
+
+const featured: readonly Project[] = [
+  vizrunot,
+  setflow,
+  {
+    id: "spy",
+    title: "Spy",
+    category: "mobileGame",
+    description: {
+      en: "I built three ways to play Spy in Georgian and English. Players share one phone, read their secret cards and vote on who the spy is.",
+      ka: "Spy-ს სამი რეჟიმი აქვს და მისი თამაში ქართულად და ინგლისურად შეიძლება. მოთამაშეები ერთ ტელეფონზე რიგრიგობით ნახულობენ საკუთარ ბარათებს და ბოლოს კენჭისყრით ავლენენ ჯაშუშს.",
+    },
+    skills: ["React Native", "Expo", "TypeScript"],
+    image: { width: 912, height: 600, alt: { en: "Spy artwork with six suspect cards", ka: "Spy-ის ილუსტრაცია ექვსი საეჭვო პერსონაჟის ბარათით" } },
+    highlight: { en: "3,000 downloads", ka: "3 000 ჩამოტვირთვა" },
+    link: { page: "/portfolio/spy", action: "caseStudy" },
+    appStore: "https://apps.apple.com/app/spy-georgian-party-game/id6794738958",
+  },
+];
+
+const additional: readonly Project[] = [
+  {
+    id: "renistore",
+    title: "ReniStore",
+    category: "store",
+    description: {
+      en: "I built a bilingual streetwear shop. Shoppers can upload a photo to find a catalog match or get an estimate including shipping.",
+      ka: "ორენოვან ონლაინმაღაზიაში მომხმარებელს შეუძლია ფოტოთი მოძებნოს ნივთი ან გაიგოს მისი სავარაუდო ფასი ტრანსპორტირების ჩათვლით.",
+    },
+    skills: ["Next.js", "TypeScript", "Supabase"],
+    image: { width: 1120, height: 650, alt: { en: "ReniStore’s dark storefront", ka: "ReniStore-ის მაღაზიის მთავარი გვერდი" } },
+    link: { page: "/portfolio/renistore", action: "caseStudy" },
+    storefront: { en: "https://madebyseby.com/projects/renistore/en", ka: "https://madebyseby.com/projects/renistore/ka" },
+  },
+  {
     id: "lari",
     title: "Lari",
     category: "mobile",
     description: {
-      en: "An iOS currency converter that uses up-to-date exchange rates to convert Georgian lari and other currencies.",
-      ka: "ვალუტის კონვერტერი iOS-ისთვის, რომელიც განახლებული კურსებით ლარსა და სხვა ვალუტებს შორის თანხას გადაანგარიშებს.",
+      en: "I published an iOS converter using National Bank of Georgia rates. It saves the last rates on the phone in case the next request fails.",
+      ka: "iOS-ისთვის შექმნილი კონვერტერი ეროვნული ბანკის კურსებს იყენებს. თუ განახლება ვერ მოხერხდა, აპი ტელეფონში შენახულ ბოლო კურსებს აჩვენებს.",
     },
     skills: ["React Native", "Expo", "REST APIs"],
     image: { width: 420, height: 909, alt: { en: "Lari’s currency converter screen", ka: "Lari-ის ვალუტის კონვერტაციის ეკრანი" } },
@@ -106,35 +126,12 @@ export const projects: readonly Project[] = [
     title: "Mafia",
     category: "mobileGame",
     description: {
-      en: "A companion for the social deduction game that deals secret roles and uses a voice host to guide the table.",
-      ka: "Mafia-ს დამხმარე აპი, რომელიც მოთამაშეებს ფარულ როლებს ურიგებს და თამაშს ხმოვანი წამყვანით უძღვება.",
+      en: "I built a voice host for Mafia in Georgian, English and German. It deals private roles, guides each phase and saves the game between turns.",
+      ka: "Mafia-სთვის შევქმენი ხმოვანი წამყვანი ქართულ, ინგლისურ და გერმანულ ენებზე. აპი ანაწილებს როლებს, მართავს თამაშის ეტაპებს და ინახავს მიმდინარე თამაშს.",
     },
     skills: ["React Native", "Expo Router", "TypeScript", "Expo Audio", "Zustand"],
     image: { width: 912, height: 600, alt: { en: "Three illustrated secret role cards from Mafia", ka: "Mafia-ს სამი ილუსტრირებული როლის ბარათი" } },
-    link: { page: "/portfolio/mafia", action: "screenshots" },
-  },
-  {
-    id: "shavi",
-    title: "Shavi Projects",
-    category: "slot",
-    current: "collaboration",
-    description: {
-      en: "An ongoing, occasional collaboration with Shavi’s development team on slot games and interactive game features.",
-      ka: "პერიოდულად ვთანამშრომლობ Shavi-ის დეველოპერების გუნდთან სლოტ თამაშებსა და თამაშების ინტერაქტიულ ფუნქციებზე.",
-    },
-    skills: ["TypeScript", "PixiJS", "Spine 2D"],
-    link: { href: "https://stake.com/casino/group/shavi", action: "studio" },
-  },
-  {
-    id: "aviator",
-    title: "Aviator Clone",
-    category: "webGame",
-    description: {
-      en: "A visual engine prototype using PixiJS and GSAP for flight animations and Socket.IO for real-time state updates.",
-      ka: "ვიზუალური ძრავის პროტოტიპი, რომელიც ფრენის ანიმაციისთვის PixiJS-სა და GSAP-ს, ხოლო მდგომარეობის რეალურ დროში განახლებისთვის Socket.IO-ს იყენებს.",
-    },
-    skills: ["PixiJS", "GSAP", "Socket.IO"],
-    link: { href: "https://github.com/MadeBySeby/aviatorClone", action: "source" },
+    link: { page: "/portfolio/mafia", action: "caseStudy" },
   },
   {
     id: "jokastic",
@@ -147,6 +144,20 @@ export const projects: readonly Project[] = [
     skills: ["React", "Material UI"],
     image: { width: 720, height: 560, alt: { en: "The Jokastic game setup screen", ka: "Jokastic-ში თამაშის მომზადების ეკრანი" } },
     link: { href: "https://jokastic.netlify.app/", action: "app" },
+  },
+];
+
+const experiments: readonly Project[] = [
+  {
+    id: "aviator",
+    title: "Aviator · PixiJS prototype",
+    category: "webGame",
+    description: {
+      en: "A visual engine prototype using PixiJS and GSAP for flight animations and Socket.IO for real-time state updates.",
+      ka: "ვიზუალური ძრავის პროტოტიპი, რომელიც ფრენის ანიმაციისთვის PixiJS-სა და GSAP-ს, ხოლო მდგომარეობის რეალურ დროში განახლებისთვის Socket.IO-ს იყენებს.",
+    },
+    skills: ["PixiJS", "GSAP", "Socket.IO"],
+    link: { href: "https://github.com/MadeBySeby/aviatorClone", action: "source" },
   },
   {
     id: "chefseby",
@@ -189,7 +200,11 @@ export const projects: readonly Project[] = [
   },
 ];
 
-export const currentProjects = projects.filter((project) => project.current);
-const remainingProjects = projects.filter((project) => !project.current);
-export const selectedProjects = remainingProjects.slice(0, 4);
-export const otherProjects = remainingProjects.slice(selectedProjects.length);
+export const projectGroups = { professional, featured, additional, experiments };
+export const projects = Object.values(projectGroups).flat();
+
+export function getProject(id: string) {
+  const project = projects.find((item) => item.id === id);
+  if (!project) throw new Error(`Unknown portfolio project: ${id}`);
+  return project;
+}

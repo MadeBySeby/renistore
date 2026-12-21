@@ -17,7 +17,7 @@ export default function SetFlowCompare({ locale, children }: { locale: Locale; c
         {children}
         <h2 id="compare-title">{copy.compare}</h2>
         <p>{copy.prompt}</p>
-        <div className="setflow-options" role="group" aria-labelledby="compare-title">
+        <div className="case-options" role="group" aria-labelledby="compare-title">
           {options.map((key) => (
             <button
               key={key}

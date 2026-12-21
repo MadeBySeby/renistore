@@ -15,10 +15,11 @@ const shareImage = {
 export function studioMetadata(locale: Locale, path: StudioPath, title?: string, description?: string): Metadata {
   const url = studioPath(locale, path);
   const summary = description ?? studioCopy[locale].siteDescription;
-  const shareTitle = title ? `${title} · ${siteName}` : siteName;
+  const pageTitle = title ?? studioCopy[locale].homePageTitle;
+  const shareTitle = `${pageTitle} · ${siteName}`;
 
   return {
-    title,
+    title: pageTitle,
     description: summary,
     alternates: {
       canonical: url,

@@ -13,10 +13,12 @@ export default function ProjectCard({
   project,
   locale,
   featured = false,
+  compact = false,
 }: {
   project: Project;
   locale: Locale;
   featured?: boolean;
+  compact?: boolean;
 }) {
   const copy = studioCopy[locale];
   const { image, link } = project;
@@ -33,7 +35,7 @@ export default function ProjectCard({
   return (
     <article className={cardClass} id={project.id}>
       {Screens && <Screens locale={locale} eager={featured} />}
-      {image && (
+      {image && !compact && (
         <div className={`project-image project-image-${project.id}`}>
           <Image
             src={`/studio-assets/${project.id}.webp`}
@@ -54,8 +56,9 @@ export default function ProjectCard({
         )}
         <p className="project-category">{copy.types[project.category]}</p>
         <h3>{project.title}</h3>
+        {project.highlight && <strong className="project-highlight">{project.highlight[locale]}</strong>}
         <p>{project.description[locale]}</p>
-        {project.skills && (
+        {project.skills && !compact && (
           <div className="project-skills">
             <p>{copy.skillsUsed}</p>
             <SkillList skills={project.skills} />
@@ -63,12 +66,17 @@ export default function ProjectCard({
         )}
         {link && ("page" in link ? (
           <div className="project-actions">
-            <Link className="studio-link project-detail-link" href={studioPath(locale, link.page)}>
+            <Link className="studio-link project-detail-link" href={studioPath(locale, link.page)} aria-label={`${label} · ${project.title}`}>
               {label}
             </Link>
             {project.appStore && (
-              <a className="studio-link project-store-link" href={project.appStore}>
+              <a className="studio-link project-store-link" href={project.appStore} aria-label={`${copy.actions.appStore} · ${project.title}`}>
                 {copy.actions.appStore}
+              </a>
+            )}
+            {project.storefront && (
+              <a className="studio-link project-store-link" href={project.storefront[locale]}>
+                {copy.actions.store}
               </a>
             )}
           </div>
