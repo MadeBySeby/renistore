@@ -5,8 +5,7 @@ import { studioPath, type Locale } from "../_lib/locales";
 import { studioCopy } from "../_lib/studio-copy";
 import { getProject } from "../_lib/projects";
 import { caseCopy } from "../_lib/case-copy";
-import CaseDetails from "./case-details";
-import SkillList from "./skill-list";
+import { ProjectSkills } from "./skill-list";
 import SpyWalkthrough from "./spy-walkthrough";
 
 export default function ProductCase({ locale, id }: { locale: Locale; id: "spy" | "renistore" }) {
@@ -42,9 +41,7 @@ export default function ProductCase({ locale, id }: { locale: Locale; id: "spy" 
           )}
         </header>
       )}
-      <CaseDetails heading={copy.howItWorks} details={story.details}>
-        {project.skills && <SkillList skills={project.skills} />}
-      </CaseDetails>
+      {project.skills && <ProjectSkills title={copy.skillsUsed} skills={project.skills} />}
     </div>
   );
 }

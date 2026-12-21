@@ -4,7 +4,7 @@ import { FiArrowLeft, FiArrowUpRight } from "react-icons/fi";
 import { studioPath, type Locale } from "../_lib/locales";
 import { studioCopy } from "../_lib/studio-copy";
 import { vizrunot, vizrunotCopy } from "../_lib/vizrunot";
-import SkillList from "./skill-list";
+import { ProjectSkills } from "./skill-list";
 
 type Props = { locale: Locale };
 
@@ -59,21 +59,10 @@ export function VizrunotCase({ locale }: Props) {
         </div>
         <VizrunotScreens locale={locale} eager />
       </header>
-      <section className="studio-work case-work">
-        <h2>{copy.decisions}</h2>
-        <div className="case-list">
-          {copy.details.map(({ title, text }) => (
-            <section key={title}>
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </section>
-          ))}
-          <SkillList skills={vizrunot.skills} />
-        </div>
-      </section>
+      <ProjectSkills title={studioCopy[locale].skillsUsed} skills={vizrunot.skills} />
       <section className="studio-work case-app">
         <h2>{copy.ios}</h2>
-        <p>{copy.testing}</p>
+        <p>{copy.releaseStatus}</p>
         <div className="studio-gallery">
           {[1, 2, 4].map((index, i) => (
             <figure key={index}>

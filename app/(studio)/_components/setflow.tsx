@@ -4,7 +4,7 @@ import { studioPath, type Locale } from "../_lib/locales";
 import { setflow, setflowCopy } from "../_lib/setflow";
 import { studioCopy } from "../_lib/studio-copy";
 import SetFlowCompare from "./setflow-compare";
-import SkillList from "./skill-list";
+import { ProjectSkills } from "./skill-list";
 
 export default function SetFlowCase({ locale }: { locale: Locale }) {
   const copy = setflowCopy[locale];
@@ -22,18 +22,7 @@ export default function SetFlowCase({ locale }: { locale: Locale }) {
           {studio.actions.appStore} <FiArrowUpRight aria-hidden="true" />
         </a>
       </SetFlowCompare>
-      <section className="studio-work case-work">
-        <h2>{copy.decisions}</h2>
-        <div className="case-list">
-          {copy.details.map(({ title, text }) => (
-            <section key={title}>
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </section>
-          ))}
-          <SkillList skills={setflow.skills} />
-        </div>
-      </section>
+      <ProjectSkills title={studio.skillsUsed} skills={setflow.skills} />
     </div>
   );
 }

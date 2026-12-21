@@ -10,7 +10,7 @@ import ProjectGroup from "./project-group";
 import { caseCopy } from "../_lib/case-copy";
 import CaseDetails from "./case-details";
 import { setflow, setflowCopy } from "../_lib/setflow";
-import SkillList from "./skill-list";
+import SkillList, { ProjectSkills } from "./skill-list";
 import SkillIcon from "./skill-icon";
 import { FiArrowRight, FiMapPin } from "react-icons/fi";
 import { vizrunot, vizrunotCopy } from "../_lib/vizrunot";
@@ -110,7 +110,7 @@ export function About({ locale }: LocaleProps) {
                     {job.start ? (
                       <>
                         <time dateTime={job.start.dateTime}>{job.start.label[locale]}</time>
-                        <span> — </span>
+                        {locale === "ka" && !job.end ? " " : " — "}
                         {job.end ? <time dateTime={job.end.dateTime}>{job.end.label[locale]}</time> : <span className="studio-status">{copy.present}</span>}
                       </>
                     ) : job.description === "spy" ? getProject("spy").highlight?.[locale] : copy.ongoingCollaboration}
@@ -198,13 +198,8 @@ export function TerminalGallery({ locale }: LocaleProps) {
             <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
           ))}
         </dl>
-        {project.skills && (
-          <div className="project-skills studio-terminal-skills">
-            <p>{copy.skillsUsed}</p>
-            <SkillList skills={project.skills} />
-          </div>
-        )}
       </header>
+      {project.skills && <ProjectSkills title={copy.skillsUsed} skills={project.skills} />}
       <CaseDetails heading={cargo.heading} details={cargo.details} />
       <div className="studio-work studio-terminal-gallery">
         <p className="studio-gallery-note">{copy.terminalDemo}</p>
@@ -244,14 +239,8 @@ export function MafiaGallery({ locale }: LocaleProps) {
         <Link className="studio-link" href={studioPath(locale, "/portfolio") + "#mafia"}>{copy.backToPortfolio}</Link>
         <h1>Mafia</h1>
         <p>{copy.mafiaIntro}</p>
-        {project.skills && (
-          <div className="project-skills">
-            <p>{copy.skillsUsed}</p>
-            <SkillList skills={project.skills} />
-          </div>
-        )}
       </header>
-      <CaseDetails heading={copy.howItWorks} details={caseCopy[locale].mafia} />
+      {project.skills && <ProjectSkills title={copy.skillsUsed} skills={project.skills} />}
       <div className="studio-work studio-gallery">
         {copy.mafiaShots.map((caption, index) => (
           <figure key={caption}>

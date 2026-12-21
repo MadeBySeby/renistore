@@ -287,7 +287,7 @@ html[lang="ka"] .studio-hero h1 { font-size: clamp(2.4rem, 5.2vw, 4.05rem); }
 }
 
 .project-actions { display: flex; flex-wrap: wrap; gap: .45rem 1.2rem; }
-.project-store-link { position: relative; z-index: 1; }
+.project-store-link, .project-skills-link { position: relative; z-index: 1; }
 
 .project-card-featured {
   display: grid;
@@ -489,7 +489,6 @@ html[lang="ka"] .studio-hero h1 { font-size: clamp(2.4rem, 5.2vw, 4.05rem); }
 .studio-gallery figure img { width: 100%; border-radius: .3rem; }
 .studio-gallery figcaption { margin-top: .55rem; color: var(--muted); }
 
-.studio-terminal-skills { margin-top: 1.5rem; }
 .studio-terminal-gallery { display: grid; gap: clamp(2rem, 5vw, 4rem); }
 .studio-gallery-note { color: var(--muted); font-size: .875rem; }
 .studio-terminal-gallery figure { min-width: 0; margin: 0; scroll-margin-top: 2rem; }
@@ -697,10 +696,21 @@ html[lang="ka"] .studio-page-intro h1 { font-size: clamp(2.4rem, 5.7vw, 5.2rem);
 .spy-intro .case-options + p { min-height: 4.8em; }
 .studio-gallery-intro h1 { font-size: clamp(2.45rem, 8vw, 5rem); }
 
-.case-work { display: grid; grid-template-columns: 1fr 1.65fr; gap: 2rem; }
+.case-work {
+  display: grid;
+  grid-template-columns: 1fr 1.65fr;
+  align-items: center;
+  gap: 2rem;
+  scroll-margin-top: 1rem;
+}
+.case-work .studio-skill-list { gap: .6rem; }
+.case-work .studio-skill-list li { font-size: 1rem; padding: .35rem .85rem; }
+.case-details { padding-block: 1.6rem; }
+.case-details summary { cursor: pointer; font-weight: 600; font-size: 1.15rem; }
+.case-details[open] summary { margin-bottom: 2rem; }
 .case-work h2, .case-app h2 { font-size: clamp(1.8rem, 3vw, 2.45rem); }
 .case-list { display: grid; gap: 2rem; }
-.case-list h3 { font-size: 1.45rem; }
+.case-list h2 { font-size: 1.45rem; }
 .case-list p, .case-app p { margin-top: .7rem; color: var(--muted); max-width: 65ch; }
 .case-app .studio-gallery { margin-top: 2rem; gap: 1.25rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .case-app .studio-gallery img { border-radius: 1rem; }

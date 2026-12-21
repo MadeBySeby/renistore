@@ -1,22 +1,18 @@
-import type { ReactNode } from "react";
-
-export default function CaseDetails({ heading, details, children }: {
+export default function CaseDetails({ heading, details }: {
   heading: string;
   details: readonly (readonly [string, string])[];
-  children?: ReactNode;
 }) {
   return (
-    <section className="studio-work case-work">
-      <h2>{heading}</h2>
+    <details className="studio-work case-details">
+      <summary>{heading}</summary>
       <div className="case-list">
         {details.map(([title, text]) => (
           <section key={title}>
-            <h3>{title}</h3>
+            <h2>{title}</h2>
             <p>{text}</p>
           </section>
         ))}
-        {children}
       </div>
-    </section>
+    </details>
   );
 }

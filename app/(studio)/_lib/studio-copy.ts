@@ -16,7 +16,6 @@ export const studioCopy = {
     additional: "More projects",
     experiments: "Early work & experiments",
     independent: "Independent projects",
-    howItWorks: "How I built it",
     howToPlay: "Inside a round",
     allProjects: "All projects",
     portfolioIntro: "My work at SpaceCargo, the apps I’ve published and the projects that taught me how to build them.",
@@ -35,7 +34,7 @@ export const studioCopy = {
     actions: {
       store: "Visit store", appStore: "View on the App Store", source: "View source",
       app: "Open app", demo: "Open demo", studio: "See Shavi games", screenshots: "View screenshots",
-      caseStudy: "Read the case study",
+      caseStudy: "View project",
     },
     aboutTitle: "About me",
     aboutIntro: "I’m Dato Sebiskveradze, a React Native and full-stack developer in Tbilisi. I work at SpaceCargo and study Information Technology at Business and Technology University. I publish my own apps under the name Made by Seby.",
@@ -83,7 +82,6 @@ export const studioCopy = {
     additional: "სხვა პროექტები",
     experiments: "პირველი პროექტები და ექსპერიმენტები",
     independent: "საკუთარი პროექტები",
-    howItWorks: "როგორ ავაწყვე",
     howToPlay: "ერთი რაუნდი",
     allProjects: "ყველა პროექტი",
     portfolioIntro: "ჩემი სამუშაო SpaceCargo-ში, დამოუკიდებლად შექმნილი აპები და პირველი პროექტები.",
@@ -96,7 +94,7 @@ export const studioCopy = {
     sortBy: "დალაგება",
     sortOptions: { featured: "რჩეული", "name-asc": "სახელით (A–Z)", "name-desc": "სახელით (Z–A)", category: "პროექტის ტიპით" },
     types: {
-      webMobile: "ვებსაიტი და iOS", store: "ონლაინ მაღაზია", mobile: "მობილური აპი", mobileGame: "მობილური თამაში", web: "ვებაპი",
+      webMobile: "ვებსაიტი და iOS აპი", store: "ონლაინ მაღაზია", mobile: "მობილური აპი", mobileGame: "მობილური თამაში", web: "ვებაპი",
       webDemo: "ვებდემო", webGame: "ვებათამაში", slot: "სლოტ თამაშების დეველოპმენტი", terminal: "ლოგისტიკა · მობილური და ვებაპები",
     },
     actions: {

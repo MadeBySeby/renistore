@@ -60,7 +60,13 @@ export default function ProjectCard({
         <p>{project.description[locale]}</p>
         {project.skills && !compact && (
           <div className="project-skills">
-            <p>{copy.skillsUsed}</p>
+            <p>
+              {link && "page" in link ? (
+                <Link className="project-skills-link" href={studioPath(locale, link.page) + "#skills"} aria-label={`${copy.skillsUsed} · ${project.title}`}>
+                  {copy.skillsUsed}
+                </Link>
+              ) : copy.skillsUsed}
+            </p>
             <SkillList skills={project.skills} />
           </div>
         )}

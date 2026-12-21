@@ -6,7 +6,7 @@ export const employment = [
     company: "SpaceCargo",
     description: "spaceCargo",
     role: { en: "React Native & Full-Stack Developer", ka: "React Native და Full-Stack დეველოპერი" },
-    start: { dateTime: "2024", label: { en: "Late 2024", ka: "2024 წლის ბოლო" } },
+    start: { dateTime: "2024", label: { en: "Late 2024", ka: "2024 წლის ბოლოდან" } },
     end: null,
   },
   {
@@ -30,14 +30,14 @@ export const independent = [
     company: "Vizrunot.ge",
     description: "vizrunot",
     role: { en: "Full-stack developer, independent project", ka: "Full-Stack დეველოპერი, დამოუკიდებელი პროექტი" },
-    start: { dateTime: "2026-12", label: { en: "Dec 2026", ka: "დეკემბერი 2026" } },
+    start: { dateTime: "2026-12", label: { en: "Dec 2026", ka: "2026 წლის დეკემბრიდან" } },
     end: null,
   },
   {
     company: "SetFlow",
     description: "setflow",
     role: { en: "Mobile developer, independent project", ka: "მობილური აპების დეველოპერი, დამოუკიდებელი პროექტი" },
-    start: { dateTime: "2025-08", label: { en: "Aug 2025", ka: "აგვისტო 2025" } },
+    start: { dateTime: "2025-08", label: { en: "Aug 2025", ka: "2025 წლის აგვისტოდან" } },
     end: null,
   },
   {
