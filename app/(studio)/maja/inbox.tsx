@@ -25,6 +25,8 @@ import {
   act,
   available,
   create,
+  copyTranscript,
+  type ManualInput,
   inbound,
   record,
   safeProductLink,
@@ -38,8 +40,9 @@ import {
 type Row = { ticket: Ticket; rev: number; alert: boolean; sending: boolean };
 type Op =
   | Action
-  | { kind: "add"; text: string; photo?: string }
+  | ManualInput
   | { kind: "retry" | "unlock" };
+const suite = "https://business.facebook.com/latest/inbox/all?asset_id=1582316501621330";
 const channels = {
   Instagram: FaInstagram,
   Messenger: FaFacebookMessenger,
@@ -181,6 +184,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
     auto: false,
     instagram: false,
     igSync: false,
+    nativeInstagram: false,
     facebook: false,
   });
   const [active, setActive] = useState(demo ? "dea103" : "");
@@ -188,12 +192,20 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
   const [search, setSearch] = useState("");
   const [detail, setDetail] = useState(false);
   const [modal, setModal] = useState(false);
+  const [manualChannel, setManualChannel] = useState<"Instagram" | "Marketplace">("Marketplace");
+  const [transcript, setTranscript] = useState(false);
+  function addChat(channel: "Instagram" | "Marketplace") {
+    setManualChannel(channel);
+    setTranscript(false);
+    setModal(true);
+  }
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [access, setAccess] = useState("");
   const refreshId = useRef(0);
   const syncing = useRef(false);
   const [syncInfo, setSyncInfo] = useState("");
+  const [metaEmpty, setMetaEmpty] = useState(false);
   const selected = rows.find((x) => x.ticket.id === active);
   const t = selected?.ticket;
   const filters = [
@@ -261,8 +273,10 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
     syncing.current = true;
     try {
       const report = await call("", { sync: "instagram" });
+      setMetaEmpty(!report.checked || !!report.issue);
       const status = report.issue
         ? report.issue + (report.code ? " Meta error " + report.code : "")
+        : !report.checked ? "Meta returned no Instagram chats. Check Business Suite."
         : "Instagram · " + report.checked + " recent chats · " +
           report.recovered + " new messages" + (report.skipped ? " · check Instagram for missing details" : "");
       setSyncInfo(time(report.at) + " · " + status);
@@ -294,11 +308,13 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
       let row: Row;
       if (demo) {
         const current = name
-          ? create(Math.random().toString(16).slice(2, 10), "Marketplace", name)
+          ? create(Math.random().toString(16).slice(2, 10), a.kind === "add" && a.channel || "Marketplace", name)
           : structuredClone(t!);
         const now = Date.now();
         let o: Outcome = {};
-        if (a.kind === "add") {
+        if (a.kind === "add" && a.transcript) {
+          copyTranscript(current, a.text, now);
+        } else if (a.kind === "add") {
           o = inbound(
             current,
             { mid: String(now), text: a.text, at: now, image: a.photo },
@@ -444,11 +460,11 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
           <div className="section">
             <h1>Conversations</h1>
             <button
-              aria-label="Add Marketplace conversation"
-              title="Add Marketplace conversation"
+              aria-label="New manual conversation"
+              title="New manual conversation"
               className="primary small"
               disabled={busy}
-              onClick={() => setModal(true)}
+              onClick={() => addChat("Marketplace")}
             >
               <FiPlus />
             </button>
@@ -477,6 +493,14 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
+          {!demo && config.instagram && (
+            <div className="ig-access">
+              <a href={suite} target="_blank" rel="noreferrer">
+                <FaInstagram /> Open Business Suite <FiExternalLink />
+              </a>
+              {metaEmpty && <small>Meta returned no Instagram chats. Check new DMs there.</small>}
+            </div>
+          )}
           <div className="threads">
             {visible.map((row) => {
               const item = row.ticket;
@@ -503,6 +527,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                       {stage(item)}
                       <small>
                         {item.ad ? "Ad · " + item.ad : item.channel}
+                        {item.manual && item.channel === "Instagram" && " · Manual"}
                       </small>
                     </span>
                   </span>
@@ -513,15 +538,18 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
               <p className="note">No matching conversations</p>
             )}
           </div>
-          <button className="add" onClick={() => setModal(true)}>
-            <FaStore /> Add Marketplace chat
-          </button>
+          <div className="manual-actions">
+            <button className="add" onClick={() => addChat("Instagram")}>
+              <FaInstagram /> Add Instagram chat
+            </button>
+            <button className="add" onClick={() => addChat("Marketplace")}>
+              <FaStore /> Add Marketplace chat
+            </button>
+          </div>
           {!demo && (
             <details className="connections">
               <summary>
-                Connections ·{" "}
-                {Number(config.instagram) + Number(config.facebook)} of 2
-                inboxes
+                Connections &amp; sync
               </summary>
               <div>
                 Facebook Page{" "}
@@ -544,7 +572,8 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
               </div>
               <p className="note">
                 {config.testOnly && "Meta is in test mode. Live customer messages and sending are off. "}
-                Personal Marketplace chats use manual entry.
+                {config.nativeInstagram && "First greetings and delivery keywords use Business Suite. "}
+                Manual chats are saved here only.
               </p>
               <a
                 href="https://developers.facebook.com/apps/"
@@ -602,12 +631,12 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                         {m.text && <p lang="ka">{m.text}</p>}
                       </div>
                       <small>
-                        {m.side === "out"
+                        {m.copied ? "Copied from Instagram" : m.side === "out"
                           ? m.draft
                             ? "Draft · "
                             : "Maja · "
                           : ""}
-                        {time(m.at)}
+                        {!m.copied && time(m.at)}
                       </small>
                       {m.draft && (
                         <button
@@ -632,7 +661,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                     disabled={unable}
                     onClick={() => change({ kind: "copySent" })}
                   >
-                    <FiCheck /> I sent this draft in Marketplace
+                    <FiCheck /> I sent this draft in {t.channel}
                   </button>
                 )}
                 <Composer
@@ -829,7 +858,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
           <div className="empty">
             <FiInbox />
             <h2>Choose a conversation</h2>
-            <p>Use + to add a Marketplace conversation.</p>
+            <p>Choose a chat or add one from Instagram or Marketplace.</p>
           </div>
         )}
       </main>
@@ -843,13 +872,15 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
               const file = data.get("photo") as File;
               try {
                 const text = String(data.get("text")).trim();
-                if (!text && !file.size)
+                if (!text && !file?.size)
                   return flash("Add text or a watch photo.");
                 await change(
                   {
                     kind: "add",
                     text,
-                    photo: file.size ? await photoFile(file) : undefined,
+                    channel: manualChannel,
+                    transcript,
+                    photo: file?.size ? await photoFile(file) : undefined,
                   },
                   String(data.get("name")).trim(),
                 );
@@ -859,28 +890,44 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
             }}
           >
             <div className="line">
-              <h2>Marketplace chat</h2>
+              <h2>Manual chat</h2>
               <button type="button" onClick={() => setModal(false)}>
                 <FiX />
               </button>
             </div>
-            <p>Copy replies back into the original chat.</p>
+            <p>Replies stay as drafts. Send them in the original chat.</p>
+            <label>
+              Channel
+              <select value={manualChannel} onChange={e => {
+                setManualChannel(e.target.value === "Instagram" ? "Instagram" : "Marketplace");
+                setTranscript(false);
+              }}>
+                <option>Marketplace</option>
+                <option>Instagram</option>
+              </select>
+            </label>
+            {manualChannel === "Instagram" && (
+              <label className="tick">
+                <input type="checkbox" checked={transcript} onChange={e => setTranscript(e.target.checked)} />
+                Copy chat history without generating a reply
+              </label>
+            )}
             <label>
               Name or alias
               <input name="name" maxLength={65} required pattern=".*\S.*" />
             </label>
             <label>
-              Customer message
-              <textarea name="text" maxLength={2500} />
+              {transcript ? "Chat history" : "Customer message"}
+              <textarea name="text" rows={transcript ? 5 : 2} maxLength={transcript ? 30000 : 2500} />
             </label>
-            <label>
+            {transcript ? <small>Enter one message per line, oldest first. Start replies you already sent with “Maja: ”. Up to 70 lines.</small> : <label>
               Watch photo
               <input
                 type="file"
                 name="photo"
                 accept="image/jpeg,image/png,image/webp"
               />
-            </label>
+            </label>}
             <button disabled={busy} className="primary">
               Add conversation
             </button>

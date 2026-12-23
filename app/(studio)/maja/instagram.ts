@@ -23,20 +23,49 @@ export async function syncInstagram() {
   const version = env.MAJA_GRAPH_VERSION;
   const token = env.MAJA_FB_TOKEN;
   const result = {
-    checked: 0, incoming: 0, recovered: 0, skipped: 0, code: 0, subcode: 0,
-    issue: "", at: Date.now(),
+    checked: 0,
+    incoming: 0,
+    recovered: 0,
+    skipped: 0,
+    code: 0,
+    subcode: 0,
+    issue: "",
+    at: Date.now(),
   };
-  if (!account || !page || !token || !version || !/^v\d+\.\d+$/.test(version) ||
-      !/^\d+$/.test(page) || env.MAJA_IG_LOGIN !== "facebook" ||
-      !settings().instagram || settings().testOnly) {
-    return { ...result, issue: "Instagram sync is unavailable in this configuration." };
+  if (
+    !account ||
+    !page ||
+    !token ||
+    !version ||
+    !/^v\d+\.\d+$/.test(version) ||
+    !/^\d+$/.test(page) ||
+    env.MAJA_IG_LOGIN !== "facebook" ||
+    !settings().instagram ||
+    settings().testOnly
+  ) {
+    return {
+      ...result,
+      issue: "Instagram sync is unavailable in this configuration.",
+    };
   }
   async function read(fields: string): Promise<Result> {
-    const params = new URLSearchParams({ platform: "instagram", fields, limit: "12" });
-    const url = "https://graph.facebook.com/" + version + "/" + page + "/conversations?" + params;
+    const params = new URLSearchParams({
+      platform: "instagram",
+      fields,
+      limit: "12",
+    });
+    const url =
+      "https://graph.facebook.com/" +
+      version +
+      "/" +
+      page +
+      "/conversations?" +
+      params;
     const res = await fetch(url, {
       headers: { Authorization: "Bearer " + token },
-      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(6500),
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(6500),
     });
     const data: Result = await res.json();
     if (!res.ok || !Array.isArray(data.data)) {
@@ -69,31 +98,72 @@ export async function syncInstagram() {
     }
     // Recover in sender order. Only the latest, fresh, unanswered turn may trigger a reply.
     const time = (m: Message) => Date.parse(m.created_time || "");
-    const sorted = messages.slice().reverse().sort((a, b) => time(a) - time(b));
+    const sorted = messages
+      .slice()
+      .reverse()
+      .sort((a, b) => time(a) - time(b));
     for (const m of sorted) {
       const at = time(m);
       const peer = m.from?.id;
-      if (peer === account || peer === page || m.is_deleted || at < result.at - 86400000) continue;
-      if (!peer || !m.id || !Number.isFinite(at) || at > result.at + 60000 ||
-          m.to?.data?.length !== 1 || ![account, page].includes(m.to.data[0].id)) {
+      if (
+        peer === account ||
+        peer === page ||
+        m.is_deleted ||
+        at < result.at - 86400000
+      )
+        continue;
+      if (
+        !peer ||
+        !m.id ||
+        !Number.isFinite(at) ||
+        at > result.at + 60000 ||
+        m.to?.data?.length !== 1 ||
+        ![account, page].includes(m.to.data[0].id)
+      ) {
         result.skipped++;
         continue;
       }
       const media = m.attachments?.data || [];
-      const [job] = parse({ object: "instagram", entry: [{ id: account, messaging: [{
-        sender: { id: peer }, recipient: { id: account }, timestamp: at,
-        message: {
-          mid: m.id, text: m.message,
-          is_unsupported: !m.message && !media.length,
-          attachments: media.map(a => ({ type: a.image_data?.url ? "image" : "other",
-            payload: { url: a.image_data?.url } })),
+      const [job] = parse(
+        {
+          object: "instagram",
+          entry: [
+            {
+              id: account,
+              messaging: [
+                {
+                  sender: { id: peer },
+                  recipient: { id: account },
+                  timestamp: at,
+                  message: {
+                    mid: m.id,
+                    text: m.message,
+                    is_unsupported: !m.message && !media.length,
+                    attachments: media.map((a) => ({
+                      type: a.image_data?.url ? "image" : "other",
+                      payload: { url: a.image_data?.url },
+                    })),
+                  },
+                },
+              ],
+            },
+          ],
         },
-      }] }] }, account);
-      if (!job) { result.skipped++; continue; }
+        account,
+      );
+      if (!job) {
+        result.skipped++;
+        continue;
+      }
       result.incoming++;
-      const latest = sorted.at(-1) === m && sorted.every(other => other === m || time(other) < at);
+      const latest =
+        sorted.at(-1) === m &&
+        sorted.every((other) => other === m || time(other) < at);
       const fresh = latest && result.at - at <= 120000;
-      if (await receive(job, { recover: true, fresh, username: m.from?.username })) result.recovered++;
+      if (
+        await receive(job, { recover: true, fresh, username: m.from?.username })
+      )
+        result.recovered++;
     }
   }
   return result;

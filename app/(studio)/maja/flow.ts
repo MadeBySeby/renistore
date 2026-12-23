@@ -12,6 +12,7 @@ export type Line = {
   image?: string;
   draft?: boolean;
   recovered?: boolean;
+  copied?: boolean;
 };
 export type Source = {
   link: string;
@@ -58,6 +59,33 @@ export type Outcome = {
   image?: string;
   alert?: "photo" | "order" | "review";
 };
+export type ManualInput = {
+  kind: "add";
+  text: string;
+  photo?: string;
+  channel?: "Instagram" | "Marketplace";
+  transcript?: boolean;
+};
+
+// Copied history is evidence for an operator, never a new sale or a live messaging identity.
+export function copyTranscript(t: Ticket, text: string, now: number) {
+  if (!t.manual || t.messages.length || t.channel !== "Instagram" || text.length > 30000)
+    throw new Error("A transcript needs a new manual Instagram chat.");
+  const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length || lines.length > 70 || lines.some(s => s.length > 3000))
+    throw new Error("Use up to 70 messages of 3,000 characters each.");
+  t.messages = lines.map(line => {
+    const reply = /^Maja:\s*/i;
+    const side = reply.test(line) ? "out" : "in";
+    const message = line.replace(reply, "").trim();
+    if (!message) throw new Error("Empty message.");
+    return { side, text: message, at: now, copied: true };
+  });
+  if (!t.messages.some(m => m.side === "in")) throw new Error("Include a customer message.");
+  t.updated = now;
+  t.stage = t.messages.at(-1)?.side === "out" ? "waiting" : "reply";
+  t.reason = "Manual copy · check Business Suite for new messages";
+}
 export type Action =
   | { kind: "approve"; offer: Offer; source: Source }
   | { kind: "reply"; text: string }

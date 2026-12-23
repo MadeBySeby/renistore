@@ -765,3 +765,31 @@ summary {
 .connections p {
   margin: 10px 0;
 }
+.rail {
+  overflow-y: auto;
+}
+.threads {
+  min-height: 102px;
+}
+.manual-actions, .ig-access {
+  display: grid;
+  gap: 6px;
+}
+.ig-access {
+  border-radius: 10px;
+  background: #eff5ff;
+  padding: 10px 12px;
+}
+.ig-access a {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 8px;
+}
+.ig-access a svg:last-child {
+  margin-left: auto;
+}
+.manual-actions .add {
+  padding: 9px;
+}

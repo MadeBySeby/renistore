@@ -3,6 +3,8 @@ import { createHash, randomUUID } from "node:crypto";
 import {
   act,
   create,
+  copyTranscript,
+  type ManualInput,
   inbound,
   record,
   validOffer,
@@ -177,6 +179,7 @@ export function settings() {
       env.MAJA_ALERT_FORM === "on" ||
       !!(env.MAJA_RESEND_KEY && env.MAJA_FROM && env.MAJA_NOTIFY),
     facebook,
+    nativeInstagram: env.MAJA_IG_NATIVE === "on",
     igSync: !testOnly && linkedInstagram() && facebook && !!env.MAJA_IG_ACCOUNT,
     instagram: !!env.MAJA_IG_ACCOUNT && (linkedInstagram()
       ? facebook
@@ -374,6 +377,7 @@ export async function receive(
     t.messages.some(m => m.side === "out" && m.at >= i.at));
   if (sync) delete t.confirmAfter;
   const first = !t.messages.length;
+  const last = t.lastInbound;
   const o = inbound(t, i, Date.now(), catalog(i.ad));
   if (sync) t.messages.at(-1)!.recovered = true;
   if (replay) {
@@ -385,9 +389,15 @@ export async function receive(
     await finish(r, o.alert === "photo" ? { alert: "photo" } : {}, true);
     return true;
   }
-  if (channel === "Instagram" && first && !o.reply && i.at <= Date.now() + 60000 &&
-      Date.now() - i.at < 120000 && !i.ad && !i.other && i.text.trim()) {
-    o.reply = "გამარჯობა! თქვენი შეტყობინება მივიღეთ. მალე გიპასუხებთ.";
+  if (channel === "Instagram" && settings().nativeInstagram && o.reply) {
+    // Business Suite already covers greetings and this exact phrase following inactivity.
+    const greeting = first && o.reply.includes("რომელი საათი გაინტერესებთ?");
+    const delivery = i.at - last >= 15 * 60000 && /როდის ჩამოვა[?!.\s]*$/.test(i.text);
+    if (greeting || delivery) {
+      delete o.reply;
+      t.stage = "reply";
+      t.reason = "Check the Instagram auto-reply in Business Suite";
+    }
   }
   await finish(r, o, true);
   return true;
@@ -398,7 +408,7 @@ export async function operate(body: {
   name?: string;
   action:
     | Action
-    | { kind: "add"; text: string; photo?: string }
+    | ManualInput
     | { kind: "retry" | "unlock" };
 }) {
   const { id, rev, action: a } = body;
@@ -406,11 +416,13 @@ export async function operate(body: {
   if (id && (!r || rev !== r.revision)) throw new Conflict();
   if (!r) {
     if (a.kind !== "add" || !body.name?.trim()) throw new Error("Missing name");
+    if (a.channel && a.channel !== "Marketplace" && a.channel !== "Instagram")
+      throw new Error("Unsupported channel");
     const key = sha(randomUUID());
     r = newRow(
       key,
       "",
-      create(key, "Marketplace", body.name.trim().slice(0, 65)),
+      create(key, a.channel || "Marketplace", body.name.trim().slice(0, 65)),
     );
   }
   if (r.sending) {
@@ -430,6 +442,12 @@ export async function operate(body: {
   if (a.kind === "add") {
     if (!r.data.manual || (!a.photo && !a.text.trim()))
       throw new Error("Manual entry only");
+    if (a.transcript) {
+      if (id || a.photo) throw new Error("Copy history into a new chat only");
+      copyTranscript(r.data, a.text, Date.now());
+      await persist(r);
+      return view(r);
+    }
     const i: Input = {
       mid: randomUUID(),
       text: a.text.trim().slice(0, 3000),
