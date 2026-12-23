@@ -165,15 +165,21 @@ async function importPhoto(url: string, id: string) {
   }
   return photo(id, Buffer.concat(chunks));
 }
+const linkedInstagram = () => env.MAJA_IG_LOGIN === "facebook";
 export function settings() {
+  const testOnly = env.MAJA_META_TEST_ONLY === "on";
+  const facebook = !!(env.MAJA_FB_PAGE && env.MAJA_FB_TOKEN && env.MAJA_FB_SECRET);
   return {
-    auto: env.MAJA_AUTO_REPLY === "on",
-    send: env.MAJA_SEND === "on",
+    testOnly,
+    auto: !testOnly && env.MAJA_AUTO_REPLY === "on",
+    send: !testOnly && env.MAJA_SEND === "on",
     email:
       env.MAJA_ALERT_FORM === "on" ||
       !!(env.MAJA_RESEND_KEY && env.MAJA_FROM && env.MAJA_NOTIFY),
-    facebook: !!(env.MAJA_FB_PAGE && env.MAJA_FB_TOKEN),
-    instagram: !!(env.MAJA_IG_ACCOUNT && env.MAJA_IG_TOKEN),
+    facebook,
+    instagram: !!env.MAJA_IG_ACCOUNT && (linkedInstagram()
+      ? facebook
+      : !!(env.MAJA_IG_TOKEN && env.MAJA_IG_SECRET)),
   };
 }
 function catalog(id?: string) {
@@ -233,10 +239,12 @@ async function notify(r: Row) {
 async function graph(r: Row, o: Outcome) {
   const ig = r.data.channel === "Instagram";
   const account = ig ? env.MAJA_IG_ACCOUNT : env.MAJA_FB_PAGE;
-  const token = ig ? env.MAJA_IG_TOKEN : env.MAJA_FB_TOKEN;
+  const viaPage = ig && linkedInstagram();
+  const token = ig && !viaPage ? env.MAJA_IG_TOKEN : env.MAJA_FB_TOKEN;
   const version = env.MAJA_GRAPH_VERSION;
   if (
     !account ||
+    (viaPage && !env.MAJA_FB_PAGE) ||
     !token ||
     !version ||
     !/^v\d+\.\d+$/.test(version) ||
@@ -250,6 +258,7 @@ async function graph(r: Row, o: Outcome) {
     r.peer,
     o.reply!,
     o.image,
+    viaPage ? env.MAJA_FB_PAGE : undefined,
   );
   const res = await fetch("https://" + host + "/" + version + "/" + path, {
     method: "POST",

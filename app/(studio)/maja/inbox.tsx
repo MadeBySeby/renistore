@@ -175,6 +175,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
   const [signed, setSigned] = useState(demo);
   const [rows, setRows] = useState<Row[]>(() => (demo ? seed(sample) : []));
   const [config, setConfig] = useState({
+    testOnly: false,
     send: false,
     email: false,
     auto: false,
@@ -361,6 +362,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
           <button className="primary" disabled={busy}>
             Sign in
           </button>
+          <a href="/maja/privacy">Privacy &amp; data deletion</a>
         </form>
         {banner}
       </main>
@@ -385,7 +387,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
         ) : (
           <>
             <span className="mode">
-              {config.auto && config.send
+              {config.testOnly ? "Meta test mode" : config.auto && config.send
                 ? "Auto replies"
                 : config.send
                   ? "Manual sends"
@@ -502,8 +504,8 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                 Email alerts <b>{config.email ? "Configured" : "Off"}</b>
               </div>
               <p className="note">
-                Personal Marketplace chats use manual entry. Email alerts
-                require a confirmed recipient.
+                {config.testOnly && "Meta is in test mode. Live customer messages and sending are off. "}
+                Personal Marketplace chats use manual entry.
               </p>
               <a
                 href="https://developers.facebook.com/apps/"

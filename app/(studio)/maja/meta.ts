@@ -115,13 +115,15 @@ export function sendSpec(
   peer: string,
   text: string,
   image?: string,
+  linkedPage?: string,
 ) {
   const message = image
     ? { attachment: { type: "image", payload: { url: image } } }
     : { text };
   return {
-    host: ig ? "graph.instagram.com" : "graph.facebook.com",
-    path: account + "/messages",
+    // Instagram via Messenger uses the linked Page token and the Facebook Graph host.
+    host: ig && !linkedPage ? "graph.instagram.com" : "graph.facebook.com",
+    path: (ig && linkedPage ? linkedPage : account) + "/messages",
     payload: {
       recipient: { id: peer },
       message,

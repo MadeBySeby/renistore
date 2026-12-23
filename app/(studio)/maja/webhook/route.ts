@@ -22,8 +22,10 @@ export async function POST(req: Request) {
   const raw = await req.text();
   const signature = req.headers.get("x-hub-signature-256") || "";
   const env = process.env;
-  const igSigned = signed(raw, signature, env.MAJA_IG_SECRET || "");
   const fbSigned = signed(raw, signature, env.MAJA_FB_SECRET || "");
+  const igSigned = env.MAJA_IG_LOGIN === "facebook"
+    ? fbSigned
+    : signed(raw, signature, env.MAJA_IG_SECRET || "");
   if (!(igSigned || fbSigned)) return new Response(null, { status: 403 });
   try {
     const body = JSON.parse(raw);
