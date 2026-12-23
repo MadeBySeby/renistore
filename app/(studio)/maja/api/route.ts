@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { syncInstagram } from "../instagram";
-import { instagramMenu } from "../instagram-menu";
 import { equal } from "../meta";
 import { Conflict, getPhoto, list, operate, ready, settings } from "../service";
 
@@ -15,11 +14,10 @@ const sign = (exp: string, key: string) =>
   createHmac("sha256", key)
     .update("maja/" + exp)
     .digest("hex");
-function authorized(req: NextRequest, ownerOnly = false) {
+function authorized(req: NextRequest) {
   const [exp, sig] = req.cookies.get(cookie)?.value.split(".") ?? [];
   return (
-    Number(exp) > Date.now() && keys().some((k) =>
-      (!ownerOnly || k === process.env.MAJA_OWNER_KEY) && equal(sign(exp, k), sig))
+    Number(exp) > Date.now() && keys().some((k) => equal(sign(exp, k), sig))
   );
 }
 const headers = {
@@ -85,11 +83,6 @@ export async function POST(req: NextRequest) {
       return res;
     }
     if (!authorized(req)) return json({}, 401);
-    if (b.instagramMenu === "check" || b.instagramMenu === "install") {
-      const install = b.instagramMenu === "install";
-      if (install && !authorized(req, true)) return json({}, 403);
-      return json(await instagramMenu(install));
-    }
     if (b.sync === "instagram") return json(await syncInstagram());
     return json(await operate(b));
   } catch (e) {
