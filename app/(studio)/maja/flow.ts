@@ -32,6 +32,7 @@ export type Ticket = {
   channel: Channel;
   name: string;
   manual: boolean;
+  instagramThreadId?: string;
   ad?: string;
   events: string[];
   messages: Line[];
@@ -59,6 +60,21 @@ export type Outcome = {
   image?: string;
   alert?: "photo" | "order" | "review";
 };
+export type InstagramLink = { kind: "linkInstagram"; url: string };
+
+// This is an operator shortcut only. A Direct URL is not a Graph recipient.
+export function linkInstagram(t: Ticket, url: string) {
+  if (t.channel !== "Instagram" || !t.manual || typeof url !== "string")
+    throw new Error("Select a manual Instagram chat.");
+  if (!url.trim()) {
+    delete t.instagramThreadId;
+    return;
+  }
+  const match = /^https:\/\/(?:www\.)?instagram\.com\/direct\/t\/(\d{1,40})\/?(?:[?#].*)?$/i.exec(url.trim());
+  if (!match) throw new Error("Paste the Instagram Direct conversation URL.");
+  t.instagramThreadId = match[1];
+}
+
 export type ManualInput = {
   kind: "add";
   text: string;

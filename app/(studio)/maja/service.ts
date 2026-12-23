@@ -5,6 +5,8 @@ import {
   create,
   copyTranscript,
   type ManualInput,
+  linkInstagram,
+  type InstagramLink,
   inbound,
   record,
   validOffer,
@@ -416,6 +418,7 @@ export async function operate(body: {
   action:
     | Action
     | ManualInput
+    | InstagramLink
     | { kind: "retry" | "unlock" };
 }) {
   const { id, rev, action: a } = body;
@@ -438,6 +441,11 @@ export async function operate(body: {
     r.sending = false;
     r.data.stage = "reply";
     r.data.reason = "Check the last reply in Meta before retrying";
+    await persist(r);
+    return view(r);
+  }
+  if (a.kind === "linkInstagram") {
+    linkInstagram(r.data, a.url);
     await persist(r);
     return view(r);
   }

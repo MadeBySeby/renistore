@@ -27,6 +27,8 @@ import {
   create,
   copyTranscript,
   type ManualInput,
+  linkInstagram,
+  type InstagramLink,
   inbound,
   record,
   safeProductLink,
@@ -41,6 +43,7 @@ type Row = { ticket: Ticket; rev: number; alert: boolean; sending: boolean };
 type Op =
   | Action
   | ManualInput
+  | InstagramLink
   | { kind: "retry" | "unlock" };
 const channels = {
   Instagram: FaInstagram,
@@ -258,16 +261,19 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
   }, [demo]);
   useEffect(() => {
     if (!signed || demo || busy) return;
-    const poll = setInterval(() => {
+    const reloadVisible = () => {
       if (!document.hidden) void refresh();
-    }, 20000);
+    };
+    const poll = setInterval(reloadVisible, 20000);
+    document.addEventListener("visibilitychange", reloadVisible);
     const focus = () => void refresh(true);
     window.addEventListener("hashchange", focus);
     return () => {
       clearInterval(poll);
+      document.removeEventListener("visibilitychange", reloadVisible);
       window.removeEventListener("hashchange", focus);
     };
-  }, [busy, demo, signed]);
+  }, [busy, demo, signed, tab]);
   async function sync(manual = false) {
     if (syncing.current || busy || !signed || !config.igSync || demo) return;
     syncing.current = true;
@@ -312,7 +318,9 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
           : structuredClone(t!);
         const now = Date.now();
         let o: Outcome = {};
-        if (a.kind === "add" && a.transcript) {
+        if (a.kind === "linkInstagram") {
+          linkInstagram(current, a.url);
+        } else if (a.kind === "add" && a.transcript) {
           copyTranscript(current, a.text, now);
         } else if (a.kind === "add") {
           o = inbound(
@@ -434,7 +442,9 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
         ) : (
           <>
             <span className="mode">
-              {config.testOnly ? "Meta test mode" : config.auto && config.send
+              {config.testOnly ? "Meta test mode" : t?.manual && t.channel === "Instagram"
+                ? "Manual copy"
+                : config.auto && config.send
                 ? "Auto replies"
                 : config.send
                   ? "Manual sends"
@@ -609,6 +619,9 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
               <div className="space" />
               {stage(t)}
             </div>
+            {t.manual && t.channel === "Instagram" && (
+              <InstagramSource t={t} locked={unable} onAction={change} />
+            )}
             <div className="content">
               <div className="chat">
                 <div
@@ -635,7 +648,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                           ? m.draft
                             ? "Draft · "
                             : "Maja · "
-                          : ""}
+                          : t.manual && t.channel === "Instagram" ? "Added · " : ""}
                         {!m.copied && time(m.at)}
                       </small>
                       {m.draft && (
@@ -944,6 +957,51 @@ type Props = {
   locked: boolean;
   onAction: (a: Op) => Promise<boolean>;
 };
+function InstagramSource({ t, locked, onAction }: Props) {
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState("");
+  const chat = t.instagramThreadId
+    ? "https://www.instagram.com/direct/t/" + t.instagramThreadId + "/"
+    : "";
+  return (
+    <div className="ig-source">
+      <div className="line">
+        <span>New DMs stay on Instagram. This copy doesn’t sync.</span>
+        <a href={chat || "https://www.instagram.com/direct/inbox/"} target="_blank" rel="noreferrer">
+          <FaInstagram /> {chat ? "Open live chat" : "Open Instagram"} <FiExternalLink />
+        </a>
+        <button type="button" disabled={locked} onClick={() => {
+          setEditing(!editing);
+          setError("");
+        }}>
+          {editing ? "Cancel" : chat ? "Edit link" : "Link chat"}
+        </button>
+      </div>
+      {editing && (
+        <form onSubmit={async e => {
+          e.preventDefault();
+          const url = String(new FormData(e.currentTarget).get("url") || "").trim();
+          try {
+            linkInstagram({ ...t }, url);
+          } catch {
+            setError("Use a link like https://www.instagram.com/direct/t/123456/.");
+            return;
+          }
+          if (await onAction({ kind: "linkInstagram", url })) setEditing(false);
+        }}>
+          <label>
+            Instagram chat URL {chat && "(clear to remove)"}
+            <input name="url" defaultValue={chat} required={!chat} autoComplete="off" maxLength={512}
+              placeholder="https://www.instagram.com/direct/t/…" />
+          </label>
+          <button className="primary small" disabled={locked}>Save link</button>
+          {error && <small role="alert">{error}</small>}
+        </form>
+      )}
+    </div>
+  );
+}
+
 function Composer({ t, locked, onAction, send }: Props & { send: boolean }) {
   const [text, setText] = useState("");
   const [customer, setCustomer] = useState(t.manual);

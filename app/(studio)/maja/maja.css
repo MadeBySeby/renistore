@@ -793,3 +793,42 @@ summary {
 .manual-actions .add {
   padding: 9px;
 }
+
+.ig-source {
+  background: #f3f7fb;
+  border-bottom: 1px solid var(--line);
+  padding: 9px 18px;
+  color: var(--grey);
+  font-size: 13px;
+  overflow: auto;
+  flex: none;
+  max-height: 38%;
+}
+.ig-source .line {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.ig-source span {
+  margin-right: auto;
+}
+.ig-source a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 650;
+}
+.ig-source .line button {
+  padding: 5px 8px;
+}
+.ig-source form {
+  margin: 8px 0 4px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.ig-source small {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
