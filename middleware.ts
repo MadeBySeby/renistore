@@ -28,6 +28,13 @@ export async function middleware(request: NextRequest) {
   const { basePath, hostname, pathname } = request.nextUrl;
   const isPortfolioHost = !basePath && hostname === portfolioHost;
 
+  // Keep the private Maja console and Meta callback outside the store's locale routing.
+  if (pathname === "/maja" || pathname.startsWith("/maja/")) {
+    const local = process.env.NODE_ENV === "development" && ["localhost", "127.0.0.1"].includes(hostname);
+    if (!isPortfolioHost && !local) return new NextResponse(null, { status: 404 });
+    return NextResponse.next();
+  }
+
   if (isPortfolioHost && studioPages.has(pathname)) return NextResponse.next();
 
   // /ka already belongs to Renistore on its own host. Rewrite only studio URLs on madebyseby.com.

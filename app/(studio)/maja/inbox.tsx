@@ -1,0 +1,1109 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  FiArrowLeft,
+  FiSend,
+  FiAlertCircle,
+  FiCheck,
+  FiClock,
+  FiCopy,
+  FiExternalLink,
+  FiInbox,
+  FiShoppingBag,
+  FiImage,
+  FiShare,
+  FiRefreshCw,
+  FiPlus,
+  FiLogOut,
+  FiX,
+  FiSearch,
+  FiMail,
+} from "react-icons/fi";
+import { FaFacebookMessenger, FaInstagram, FaStore } from "react-icons/fa";
+import {
+  act,
+  available,
+  create,
+  inbound,
+  record,
+  safeProductLink,
+  type Ticket,
+  type Action,
+  type Outcome,
+  type Channel,
+  type Source,
+} from "./flow";
+
+type Row = { ticket: Ticket; rev: number; alert: boolean; sending: boolean };
+type Op =
+  | Action
+  | { kind: "add"; text: string; photo?: string }
+  | { kind: "retry" | "unlock" };
+const channels = {
+  Instagram: FaInstagram,
+  Messenger: FaFacebookMessenger,
+  Marketplace: FaStore,
+};
+const stages = {
+  reply: "Review",
+  check: "Photo check",
+  confirm: "Confirming",
+  ordered: "Confirmed",
+  waiting: "Replied",
+  done: "Closed",
+};
+const tabs = ["Inbox", "Photo checks", "Orders"] as const;
+const time = (ms: number) =>
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Tbilisi",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(ms);
+function channelIcon(channel: Channel) {
+  const Icon = channels[channel];
+  return (
+    <span className={"channel " + channel}>
+      <Icon />
+    </span>
+  );
+}
+function seed(photo: string): Row[] {
+  const now = Date.now(),
+    offer = {
+      variant: "Tissot PRX · შავი · 40 მმ",
+      price: 250,
+      box: true,
+      boxUrl: "https://example.invalid/approved-box.jpg",
+    };
+  const one = create("dea103", "Instagram", "nino.k", false);
+  const two = create("b70931", "Messenger", "Luka G.", false);
+  const three = create("d10a32", "Instagram", "tako.b", false);
+  const four = create("afe047", "Marketplace", "Giorgi");
+  const message = (
+    t: Ticket,
+    text: string,
+    mins: number,
+    image?: string,
+    ad?: string,
+  ) => {
+    const at = now - mins * 60000;
+    const o = inbound(
+      t,
+      { mid: String(mins), text, at, image, ad },
+      at,
+      ad ? offer : undefined,
+    );
+    if (o.image) o.image = photo;
+    record(t, o, at + 200, !t.manual);
+  };
+  message(one, "გამარჯობა, ასეთი საათი გაქვთ?", 2, photo);
+  message(two, "ფასი?", 39, undefined, "29145");
+  message(two, "როდის ჩამოვა?", 30);
+  message(two, "შეკვეთა მინდა", 21);
+  message(two, "ვადასტურებ", 9);
+  message(three, "რა ღირს?", 48, undefined, "29145");
+  message(three, "ყუთის ფოტო", 16);
+  message(four, "35 მმ ლურჯი გაქვთ?", 25);
+  return [one, two, three, four].map((ticket) => ({
+    ticket,
+    rev: 1,
+    sending: false,
+    alert: false,
+  }));
+}
+async function call(path = "", body?: object) {
+  const res = await fetch("/maja/api" + path, {
+    cache: "no-store",
+    ...(body
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      : {}),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Sign in again");
+  return data;
+}
+function photoFile(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    if (
+      file.size > 2200000 ||
+      !["image/png", "image/jpeg", "image/webp"].includes(file.type)
+    )
+      return reject(new Error("Choose a JPEG, PNG or WebP under 2.2 MB."));
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Cannot open image"));
+    reader.readAsDataURL(file);
+  });
+}
+function logo() {
+  return (
+    <svg
+      width="91"
+      height="28"
+      viewBox="0 0 335 100"
+      fill="currentColor"
+      fillRule="evenodd"
+      role="img"
+      aria-label="მაჯა"
+    >
+      <path d="M3 28H0C0 7 20 0 44 0C69 0 85 12 85 34V64C85 86 68 100 43 100C17 100 0 87 0 66C0 46 13 34 33 34C43 34 51 37 56 42V31C56 24 51 20 44 20C37 20 32 23 32 28Z M43 54C34 54 29 59 29 67C29 75 34 79 43 79C51 79 56 75 56 67C56 59 51 54 43 54Z" />
+      {[84, 251].map((x) => (
+        <path
+          key={x}
+          transform={"translate(" + x + " 0)"}
+          d="M3 49H32C28 66 31 77 42 77C50 77 54 71 54 63C54 44 23 31 26 1H57C55 20 84 34 84 62C84 86 67 100 42 100C12 100 -7 82 3 49Z"
+        />
+      ))}
+      <path
+        transform="translate(167 0)"
+        d="M1 7L26 11V1H56V16L82 20V42L56 38C57 49 84 51 84 72C84 89 68 100 42 100C11 100 -5 87 2 63H31C28 73 33 80 42 80C50 80 55 76 55 69C55 57 26 62 26 34L1 30Z"
+      />
+    </svg>
+  );
+}
+const stage = (t: Ticket) => (
+  <span className={"stage " + t.stage}>{stages[t.stage]}</span>
+);
+const errorMsg = (e: unknown) => (e instanceof Error ? e.message : "Try again");
+export default function Inbox({ sample = "" }: { sample?: string }) {
+  const demo = !!sample;
+  const [signed, setSigned] = useState(demo);
+  const [rows, setRows] = useState<Row[]>(() => (demo ? seed(sample) : []));
+  const [config, setConfig] = useState({
+    send: false,
+    email: false,
+    auto: false,
+    instagram: false,
+    facebook: false,
+  });
+  const [active, setActive] = useState(demo ? "dea103" : "");
+  const [tab, setTab] = useState<number>(0);
+  const [search, setSearch] = useState("");
+  const [detail, setDetail] = useState(false);
+  const [modal, setModal] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [access, setAccess] = useState("");
+  const refreshId = useRef(0);
+  const selected = rows.find((x) => x.ticket.id === active);
+  const t = selected?.ticket;
+  const filters = [
+    rows,
+    rows.filter((x) => x.ticket.stage === "check"),
+    rows.filter((x) => x.ticket.sales.length),
+  ];
+  const visible = filters[tab].filter(({ ticket: t }) =>
+    [t.name, t.channel, t.ad, t.offer?.variant, ...t.sales.map((x) => x.id)]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.toLowerCase()),
+  );
+  const unable = busy || !!selected?.sending;
+  function flash(m: string) {
+    setMessage(m);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setMessage(""), 6400);
+  }
+  const timer = useRef<number>(0);
+  async function refresh(initial = false) {
+    if (demo) return;
+    const n = ++refreshId.current;
+    const focus = location.hash.slice(1);
+    try {
+      const data = await call("?focus=" + encodeURIComponent(focus));
+      if (n !== refreshId.current) return;
+      setRows(data.rows);
+      setConfig(data.settings);
+      setSigned(true);
+      if (initial) {
+        const direct =
+          focus && data.rows.find((x: Row) => x.ticket.id === focus);
+        setActive((direct || data.rows[0])?.ticket.id || "");
+        setDetail(!!direct);
+      }
+    } catch (e) {
+      if (n === refreshId.current) {
+        if (errorMsg(e).includes("Sign in")) {
+          setSigned(false);
+          setRows([]);
+        } else flash(errorMsg(e));
+      }
+    }
+  }
+  useEffect(() => {
+    if (!demo) void refresh(true);
+  }, [demo]);
+  useEffect(() => {
+    if (!signed || demo || busy) return;
+    const poll = setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, 20000);
+    const focus = () => void refresh(true);
+    window.addEventListener("hashchange", focus);
+    return () => {
+      clearInterval(poll);
+      window.removeEventListener("hashchange", focus);
+    };
+  }, [busy, demo, signed]);
+  function choose(row?: Row) {
+    setActive(row?.ticket.id || "");
+    setDetail(!!row);
+  }
+  async function change(a: Op, name?: string, test = false) {
+    if (busy) return false;
+    setBusy(true);
+    ++refreshId.current;
+    try {
+      let row: Row;
+      if (demo) {
+        const current = name
+          ? create(Math.random().toString(16).slice(2, 10), "Marketplace", name)
+          : structuredClone(t!);
+        const now = Date.now();
+        let o: Outcome = {};
+        if (a.kind === "add") {
+          o = inbound(
+            current,
+            { mid: String(now), text: a.text, at: now, image: a.photo },
+            now,
+          );
+        } else if (a.kind !== "retry" && a.kind !== "unlock")
+          o = act(current, a as Action, now);
+        if (o.image) o.image = sample;
+        if (
+          a.kind === "approve" &&
+          current.offer?.box &&
+          current.offer.variant === "Tissot PRX · შავი · 40 მმ"
+        )
+          current.offer.boxUrl = "https://example.invalid/approved-box.jpg";
+        record(current, o, now, !current.manual);
+        if (o.alert)
+          flash(
+            "Demo · " +
+              (o.alert === "order"
+                ? "Order confirmed. Email preview ready."
+                : o.alert === "photo"
+                  ? "Photo queued for review."
+                  : "Review requested."),
+          );
+        row = {
+          ticket: current,
+          sending: false,
+          alert: false,
+          rev: (selected?.rev || 0) + 1,
+        };
+      } else {
+        row = await call("", {
+          ...(name ? { name } : { id: t?.id, rev: selected?.rev }),
+          action: a,
+        });
+        if (row.ticket.messages.at(-1)?.draft && !row.ticket.manual)
+          flash("Draft only. Check the original conversation.");
+      }
+      setRows((old) => [
+        row,
+        ...old.filter((v) => v.ticket.id !== row.ticket.id),
+      ]);
+      if (name || test || (tab === 1 && row.ticket.stage !== "check")) {
+        setTab(0);
+        setSearch("");
+      }
+      choose(row);
+      setModal(false);
+      return true;
+    } catch (e) {
+      flash(errorMsg(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  const banner = message && (
+    <button className="toast" role="status" onClick={() => setMessage("")}>
+      {message}
+      <FiX />
+    </button>
+  );
+  if (!signed)
+    return (
+      <main className="login">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            try {
+              await call("", { login: access });
+              setAccess("");
+              await refresh(true);
+            } catch (e) {
+              flash(errorMsg(e));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {logo()}
+          <h1>Team inbox</h1>
+          <label>
+            Private access key
+            <input
+              type="password"
+              value={access}
+              onChange={(e) => setAccess(e.target.value)}
+              required
+            />
+          </label>
+          <button className="primary" disabled={busy}>
+            Sign in
+          </button>
+        </form>
+        {banner}
+      </main>
+    );
+  return (
+    <div className={"desk " + (detail ? "detail" : "")}>
+      <header>
+        {logo()}
+        <span className="brand">Sales inbox</span>
+        <div className="space" />
+        {demo ? (
+          <>
+            <span className="mode">Demo · offline</span>
+            <button
+              aria-label="Reset demo"
+              title="Reset demo"
+              onClick={() => location.reload()}
+            >
+              <FiRefreshCw />
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="mode">
+              {config.auto && config.send
+                ? "Auto replies"
+                : config.send
+                  ? "Manual sends"
+                  : "Drafts only"}
+            </span>
+            <button aria-label="Refresh inbox" onClick={() => refresh()}>
+              <FiRefreshCw />
+            </button>
+            <button
+              aria-label="Sign out"
+              onClick={async () => {
+                await call("", { logout: true });
+                location.reload();
+              }}
+            >
+              <FiLogOut />
+            </button>
+          </>
+        )}
+      </header>
+      <main className="shell">
+        <aside className="rail">
+          <div className="section">
+            <h1>Conversations</h1>
+            <button
+              aria-label="Add Marketplace conversation"
+              title="Add Marketplace conversation"
+              className="primary small"
+              disabled={busy}
+              onClick={() => setModal(true)}
+            >
+              <FiPlus />
+            </button>
+          </div>
+          <nav>
+            {tabs.map((name, i) => (
+              <button
+                className={tab === i ? "current" : ""}
+                key={name}
+                onClick={() => {
+                  setTab(i);
+                  setSearch("");
+                  setActive(filters[i][0]?.ticket.id || "");
+                  setDetail(false);
+                }}
+              >
+                {name} <b>{filters[i].length}</b>
+              </button>
+            ))}
+          </nav>
+          <label className="search">
+            <FiSearch />
+            <input
+              placeholder="Name, watch or order"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+          <div className="threads">
+            {visible.map((row) => {
+              const item = row.ticket;
+              return (
+                <button
+                  className={"thread " + (item.id === active ? "selected" : "")}
+                  key={item.id}
+                  disabled={busy}
+                  onClick={() => choose(row)}
+                >
+                  {channelIcon(item.channel)}
+                  <span className="rest">
+                    <span className="line">
+                      <strong>{item.name}</strong>
+                      <time>{time(item.updated)}</time>
+                    </span>
+                    <span className="snippet">
+                      {tab === 2
+                        ? item.sales.at(-1)?.offer.variant
+                        : item.messages.filter((m) => m.side === "in").at(-1)
+                            ?.text || "Image"}
+                    </span>
+                    <span className="line">
+                      {stage(item)}
+                      <small>
+                        {item.ad ? "Ad · " + item.ad : item.channel}
+                      </small>
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+            {!visible.length && (
+              <p className="note">No matching conversations</p>
+            )}
+          </div>
+          <button className="add" onClick={() => setModal(true)}>
+            <FaStore /> Add Marketplace chat
+          </button>
+          {!demo && (
+            <p className="note">
+              Configured · {config.instagram ? "Instagram · " : ""}
+              {config.facebook ? "Page · " : ""}
+              {config.email ? "Email" : "Email off"}
+            </p>
+          )}
+        </aside>
+        {t && selected ? (
+          <article key={t.id}>
+            <div className="top">
+              <button
+                aria-label="Back to inbox"
+                className="back"
+                onClick={() => {
+                  setMessage("");
+                  setDetail(false);
+                }}
+              >
+                <FiArrowLeft />
+              </button>
+              {channelIcon(t.channel)}
+              <div>
+                <h2>{t.name}</h2>
+                <small>
+                  {t.channel}
+                  {t.ad ? "  /  Ad " + t.ad : t.manual ? "  /  Manual" : ""}
+                </small>
+              </div>
+              <div className="space" />
+              {stage(t)}
+            </div>
+            <div className="content">
+              <div className="chat">
+                <div
+                  className="history"
+                  ref={(el) => {
+                    if (el && el.dataset.count !== String(t.messages.length)) {
+                      el.scrollTop = el.scrollHeight;
+                      el.dataset.count = String(t.messages.length);
+                    }
+                  }}
+                >
+                  {t.messages.map((m, i) => (
+                    <div key={i} className={"bubble " + m.side}>
+                      <div>
+                        {m.image && (
+                          <a href={m.image} target="_blank" rel="noreferrer">
+                            <img src={m.image} alt="Watch attachment" />
+                          </a>
+                        )}
+                        {m.text && <p lang="ka">{m.text}</p>}
+                      </div>
+                      <small>
+                        {m.side === "out"
+                          ? m.draft
+                            ? "Draft · "
+                            : "Maja · "
+                          : ""}
+                        {time(m.at)}
+                      </small>
+                      {m.draft && (
+                        <button
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(m.text);
+                              flash("Copied");
+                            } catch {
+                              flash("Select the message to copy it manually");
+                            }
+                          }}
+                        >
+                          <FiCopy /> Copy
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {t.manual && t.messages.at(-1)?.draft && (
+                  <button
+                    className="add"
+                    disabled={unable}
+                    onClick={() => change({ kind: "copySent" })}
+                  >
+                    <FiCheck /> I sent this draft in Marketplace
+                  </button>
+                )}
+                <Composer
+                  key={t.id}
+                  onAction={change}
+                  send={demo || config.send}
+                  locked={unable}
+                  t={t}
+                />
+              </div>
+              <section className="work">
+                {selected.alert && (
+                  <div className="alert">
+                    <FiMail /> Alert pending{" "}
+                    {config.email ? (
+                      <button
+                        disabled={unable}
+                        onClick={() => change({ kind: "retry" })}
+                      >
+                        Retry
+                      </button>
+                    ) : (
+                      "· Email off"
+                    )}
+                  </div>
+                )}
+                {selected.sending && (
+                  <button onClick={() => change({ kind: "unlock" })}>
+                    Sending · recover after 60s if stalled
+                  </button>
+                )}
+                <p className="reason">
+                  <FiClock /> {t.reason}
+                </p>
+                {t.sales
+                  .slice()
+                  .reverse()
+                  .map((s) => (
+                    <div className="panel" key={s.id}>
+                      <h3>
+                        <FiShoppingBag />
+                        Order #{s.id}
+                      </h3>
+                      <p>{s.offer.variant}</p>
+                      <b>
+                        {s.offer.price} ₾ · {s.state}
+                      </b>
+                      <p className="note">
+                        {s.offer.box ? "With box" : "Without box"} · 10–12 days
+                        · 1 watch
+                      </p>
+                      {s.source && (
+                        <a
+                          href={s.source.link}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Supplier <FiExternalLink />
+                        </a>
+                      )}
+                      {demo && (
+                        <details>
+                          <summary>Email preview</summary>
+                          <p>Maja · Confirmed order</p>
+                          <small>
+                            Open this conversation in the private inbox
+                          </small>
+                        </details>
+                      )}
+                      {(s.state === "confirmed" ||
+                        s.state === "processing") && (
+                        <>
+                          <button
+                            disabled={unable}
+                            className="primary"
+                            onClick={() =>
+                              change({
+                                kind: "sale",
+                                sale: s.id,
+                                state:
+                                  s.state === "confirmed"
+                                    ? "processing"
+                                    : "closed",
+                              })
+                            }
+                          >
+                            {s.state === "confirmed"
+                              ? "Start processing"
+                              : "Mark completed"}
+                          </button>
+                          <button
+                            className="quiet"
+                            disabled={unable}
+                            onClick={() => {
+                              if (confirm("Cancel this order record?"))
+                                void change({
+                                  kind: "sale",
+                                  sale: s.id,
+                                  state: "cancelled",
+                                });
+                            }}
+                          >
+                            Cancel order
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                {t.photo && <Photo src={t.photo} flash={flash} />}
+                {t.offer && (
+                  <div className="panel">
+                    <h3>Offer</h3>
+                    <b>{t.offer.variant}</b>
+                    <p>
+                      {t.offer.price} ₾ ·{" "}
+                      {t.offer.box ? "With box" : "Without box"} · 10–12 days
+                    </p>
+                    {t.source && (
+                      <a href={t.source.link} target="_blank" rel="noreferrer">
+                        Supplier <FiExternalLink />
+                      </a>
+                    )}
+                    {available(t) &&
+                      t.stage !== "confirm" &&
+                      !t.sales.some((s) =>
+                        ["confirmed", "processing"].includes(s.state),
+                      ) && (
+                        <button
+                          className="primary"
+                          disabled={unable}
+                          onClick={() => change({ kind: "ask" })}
+                        >
+                          {t.manual || (!demo && !config.send)
+                            ? "Draft confirmation request"
+                            : "Ask customer to confirm"}
+                        </button>
+                      )}
+                  </div>
+                )}
+                <Verify
+                  key={t.id + t.lastInbound + t.stage}
+                  t={t}
+                  demo={demo}
+                  live={config.send}
+                  onAction={change}
+                  locked={unable}
+                />
+                {t.stage !== "done" && t.stage !== "ordered" && (
+                  <button
+                    className="quiet"
+                    disabled={unable}
+                    onClick={() => change({ kind: "resolve" })}
+                  >
+                    Close conversation
+                  </button>
+                )}
+              </section>
+            </div>
+            {demo && !t.manual && (
+              <div className="sim">
+                <strong>Simulate customer</strong>
+                {[
+                  "ფასი?",
+                  "როდის ჩამოვა?",
+                  "ყუთის ფოტო",
+                  "შეკვეთა მინდა",
+                  "ვადასტურებ",
+                ].map((text) => (
+                  <button
+                    key={text}
+                    disabled={busy}
+                    onClick={() =>
+                      change({ kind: "add", text }, undefined, true)
+                    }
+                  >
+                    {text}
+                  </button>
+                ))}
+                <button
+                  onClick={() =>
+                    change(
+                      { kind: "add", text: "ასეთი გაქვთ?", photo: sample },
+                      undefined,
+                      true,
+                    )
+                  }
+                >
+                  <FiImage /> Photo
+                </button>
+              </div>
+            )}
+          </article>
+        ) : (
+          <div className="empty">
+            <FiInbox />
+            <h2>Choose a conversation</h2>
+            <p>Use + to add a Marketplace conversation.</p>
+          </div>
+        )}
+      </main>
+      {modal && (
+        <div className="overlay">
+          <form
+            className="modal"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const data = new FormData(e.currentTarget);
+              const file = data.get("photo") as File;
+              try {
+                const text = String(data.get("text")).trim();
+                if (!text && !file.size)
+                  return flash("Add text or a watch photo.");
+                await change(
+                  {
+                    kind: "add",
+                    text,
+                    photo: file.size ? await photoFile(file) : undefined,
+                  },
+                  String(data.get("name")).trim(),
+                );
+              } catch (e) {
+                flash(errorMsg(e));
+              }
+            }}
+          >
+            <div className="line">
+              <h2>Marketplace chat</h2>
+              <button type="button" onClick={() => setModal(false)}>
+                <FiX />
+              </button>
+            </div>
+            <p>Copy replies back into the original chat.</p>
+            <label>
+              Name or alias
+              <input name="name" maxLength={65} required pattern=".*\S.*" />
+            </label>
+            <label>
+              Customer message
+              <textarea name="text" maxLength={2500} />
+            </label>
+            <label>
+              Watch photo
+              <input
+                type="file"
+                name="photo"
+                accept="image/jpeg,image/png,image/webp"
+              />
+            </label>
+            <button disabled={busy} className="primary">
+              Add conversation
+            </button>
+          </form>
+        </div>
+      )}
+      {banner}
+    </div>
+  );
+}
+
+type Props = {
+  t: Ticket;
+  locked: boolean;
+  onAction: (a: Op) => Promise<boolean>;
+};
+function Composer({ t, locked, onAction, send }: Props & { send: boolean }) {
+  const [text, setText] = useState("");
+  const [customer, setCustomer] = useState(t.manual);
+  const [file, setFile] = useState<File>();
+  const [warning, setWarning] = useState("");
+  return (
+    <form
+      className="compose"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        try {
+          const action: Op = customer
+            ? {
+                kind: "add",
+                text,
+                photo: file ? await photoFile(file) : undefined,
+              }
+            : { kind: "reply", text };
+          if (await onAction(action)) {
+            setText("");
+            setFile(undefined);
+            setWarning("");
+          }
+        } catch (e) {
+          setWarning(errorMsg(e));
+        }
+      }}
+    >
+      {t.manual && (
+        <div className="line">
+          <button
+            type="button"
+            className={customer ? "chosen" : ""}
+            onClick={() => {
+              setCustomer(true);
+              setText("");
+            }}
+          >
+            Customer message
+          </button>
+          <button
+            type="button"
+            className={!customer ? "chosen" : ""}
+            onClick={() => {
+              setCustomer(false);
+              setText("");
+              setFile(undefined);
+            }}
+          >
+            Team draft
+          </button>
+        </div>
+      )}
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={
+          customer ? "Paste the customer’s next message" : "Write a reply…"
+        }
+        maxLength={customer ? 2500 : 940}
+      />
+      {customer && (
+        <input
+          type="file"
+          key={file?.name || "empty"}
+          accept="image/png,image/jpeg,image/webp"
+          onChange={(e) => setFile(e.target.files?.[0])}
+        />
+      )}
+      {warning && <small>{warning}</small>}
+      <div className="line">
+        <small>
+          {t.manual
+            ? "Manual chat"
+            : send
+              ? "Review before sending"
+              : "Replies are drafts"}
+        </small>
+        <button
+          className="primary"
+          disabled={locked || (!text.trim() && !file)}
+        >
+          <FiSend />
+          {customer ? "Add" : t.manual || !send ? "Draft" : "Reply"}
+        </button>
+      </div>
+    </form>
+  );
+}
+function Photo({ src, flash }: { src: string; flash: (s: string) => void }) {
+  async function share() {
+    try {
+      const res = await fetch(src);
+      if (!res.ok) throw new Error();
+      const blob = await res.blob();
+      const ext = blob.type.split("/")[1];
+      const file = new File([blob], "watch." + ext, { type: blob.type });
+      if (navigator.canShare?.({ files: [file] }))
+        await navigator.share({ files: [file] });
+      else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(file);
+        a.download = file.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+        flash("Save the photo, then use image search in Pinduoduo.");
+      }
+    } catch (e) {
+      if ((e as Error).name !== "AbortError")
+        flash("Open the photo in the original chat and share it from there.");
+    }
+  }
+  return (
+    <div className="photo">
+      <h3>
+        <FiImage />
+        Customer photo
+      </h3>
+      <button className="pic" aria-label="Share customer photo" onClick={share}>
+        <img src={src} alt="Customer watch" />
+      </button>
+      <button className="secondary" onClick={share}>
+        <FiShare />
+        Share to Maja Search
+      </button>
+      <small>
+        On iPhone, run the shortcut and choose the saved photo in Pinduoduo.
+      </small>
+    </div>
+  );
+}
+function Verify({
+  t,
+  locked,
+  demo,
+  live,
+  onAction,
+}: Props & { demo: boolean; live: boolean }) {
+  const [variant, setVariant] = useState("");
+  const [price, setPrice] = useState("");
+  const [link, setLink] = useState("");
+  const [box, setBox] = useState(true);
+  const [checks, setChecks] = useState([false, false, false]);
+  const can =
+    checks.every(Boolean) &&
+    variant.trim().length >= 4 &&
+    Number.isInteger(+price) &&
+    +price > 0 &&
+    +price <= 99999 &&
+    safeProductLink(link);
+  const draft = t.manual || (!demo && !live);
+  return (
+    <details
+      className="verify"
+      open={t.stage === "check" || (!t.offer && t.stage === "reply")}
+    >
+      <summary>{t.offer ? "Recheck supplier" : "Verify supplier"}</summary>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!can) return;
+          const src: Source = {
+            link,
+            reviews: checks[0],
+            identity: checks[1],
+            packaging: checks[2],
+          };
+          const result = await onAction({
+            kind: "approve",
+            source: src,
+            offer: { variant: variant.trim(), price: +price, box },
+          });
+          if (result) setChecks([false, false, false]);
+        }}
+      >
+        {demo && (
+          <button
+            type="button"
+            className="example"
+            onClick={() => {
+              setVariant("Tissot PRX · შავი · 40 მმ");
+              setPrice("250");
+              setLink("https://mobile.yangkeduo.com/demo");
+              setBox(true);
+            }}
+          >
+            Fill demo PRX · 250 ₾
+          </button>
+        )}
+        <label>
+          Exact variant
+          <input
+            value={variant}
+            onChange={(e) => setVariant(e.target.value)}
+            maxLength={100}
+            placeholder="Model, size, dial, movement"
+          />
+        </label>
+        <div className="pair">
+          <label>
+            Price · GEL
+            <input
+              inputMode="numeric"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              placeholder="₾"
+            />
+          </label>
+          <label>
+            Packaging
+            <select
+              value={box ? "yes" : "no"}
+              onChange={(e) => setBox(e.target.value === "yes")}
+            >
+              <option value="yes">With box</option>
+              <option value="no">No box</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          Supplier link
+          <input
+            type="url"
+            value={link}
+            onChange={(e) => setLink(e.target.value.trim())}
+            placeholder="https://mobile.yangkeduo.com/…"
+          />
+        </label>
+        {link && !safeProductLink(link) && (
+          <small>Use a direct Pinduoduo or Yangkeduo product link.</small>
+        )}
+        {[
+          "Credible buyer reviews",
+          "Exact variant and authenticity verified",
+          "Price, box and 10–12 days checked",
+        ].map((s, i) => (
+          <label className="tick" key={i}>
+            <input
+              type="checkbox"
+              checked={checks[i]}
+              onChange={() =>
+                setChecks(checks.map((x, j) => (j === i ? !x : x)))
+              }
+            />
+            {s}
+          </label>
+        ))}
+        <small>
+          <FiAlertCircle /> Hidden logo or no reviews? Keep it on hold.
+        </small>
+        {variant && price && (
+          <div className="preview" lang="ka">
+            {variant} — {price} ₾.{" "}
+            {box ? "ყუთი მოჰყვება." : "ყუთი არ მოჰყვება."} სავარაუდო ჩამოსვლის
+            ვადაა 10–12 დღე.
+          </div>
+        )}
+        <button disabled={locked || !can} className="primary">
+          <FiCheck /> {draft ? "Approve & draft" : "Approve & reply"}
+        </button>
+        <button
+          type="button"
+          className="quiet"
+          disabled={locked}
+          onClick={() => {
+            if (confirm("Tell the customer this watch could not be verified?"))
+              void onAction({ kind: "decline" });
+          }}
+        >
+          {draft ? "Draft unavailable reply" : "Reply unavailable"}
+        </button>
+      </form>
+    </details>
+  );
+}
