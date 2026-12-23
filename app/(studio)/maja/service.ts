@@ -395,8 +395,12 @@ export async function receive(
   if (channel === "Instagram" && settings().nativeInstagram && o.reply) {
     // Business Suite already covers greetings and this exact phrase following inactivity.
     const greeting = first && o.reply.includes("რომელი საათი გაინტერესებთ?");
-    const delivery = i.at - last >= 15 * 60000 && /როდის ჩამოვა[?!.\s]*$/.test(i.text);
-    if (greeting || delivery) {
+    const phrase = i.text.trim().toLowerCase().replace(/[?!.\s]+$/, "");
+    const faq = ["რა ღირს საათი", "რა ვადაში ჩამოვა საათი", "როგორ შევუკვეთო"].includes(phrase);
+    const delivery = i.at - last >= 15 * 60000 &&
+      ["როდის ჩამოვა", "რამდენხანში ჩამოვა", "რამდენ ხანში ჩამოვა", "რამდენ დღეში ჩამოვა", "rodis chamova"]
+        .some(keyword => phrase.includes(keyword));
+    if (greeting || (first && faq) || delivery) {
       delete o.reply;
       t.stage = "reply";
       t.reason = "Check the Instagram auto-reply in Business Suite";
