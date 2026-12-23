@@ -484,11 +484,35 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
             <FaStore /> Add Marketplace chat
           </button>
           {!demo && (
-            <p className="note">
-              Configured · {config.instagram ? "Instagram · " : ""}
-              {config.facebook ? "Page · " : ""}
-              {config.email ? "Email" : "Email off"}
-            </p>
+            <details className="connections">
+              <summary>
+                Connections ·{" "}
+                {Number(config.instagram) + Number(config.facebook)} of 2
+                inboxes
+              </summary>
+              <div>
+                Facebook Page{" "}
+                <b>{config.facebook ? "Configured" : "Not connected"}</b>
+              </div>
+              <div>
+                Instagram{" "}
+                <b>{config.instagram ? "Configured" : "Not connected"}</b>
+              </div>
+              <div>
+                Email alerts <b>{config.email ? "Configured" : "Off"}</b>
+              </div>
+              <p className="note">
+                Personal Marketplace chats use manual entry. Email alerts
+                require a confirmed recipient.
+              </p>
+              <a
+                href="https://developers.facebook.com/apps/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Meta app settings ↗
+              </a>
+            </details>
           )}
         </aside>
         {t && selected ? (

@@ -746,3 +746,22 @@ summary {
     padding: 9px 12px;
   }
 }
+
+.connections {
+  color: var(--grey);
+  font-size: 14px;
+  line-height: 1.55;
+  padding: 6px 4px;
+  flex: none;
+}
+.connections summary {
+  color: var(--ink);
+}
+.connections > div {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 7px;
+}
+.connections p {
+  margin: 10px 0;
+}

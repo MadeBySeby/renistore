@@ -282,7 +282,10 @@ async function finish(r: Row, o: Outcome, automatic: boolean) {
       o.alert ??= "review";
     }
   }
-  if (o.alert && (o.alert === "order" || !r.notice))
+  if (
+    (o.alert === "order" || o.alert === "photo") &&
+    (o.alert === "order" || !r.notice)
+  )
     r.notice = o.alert + "/" + randomUUID();
   t.messages = t.messages.slice(-70);
   r.sending = deliver;
@@ -296,7 +299,7 @@ async function finish(r: Row, o: Outcome, automatic: boolean) {
     } catch {
       if (t.stage !== "check") t.stage = "reply";
       t.reason = "Send unverified · check original chat";
-      r.notice ??= "review/" + randomUUID();
+      // Send failures stay visible in the inbox. Email only photo checks and confirmed orders.
     }
     r.sending = false;
   }
