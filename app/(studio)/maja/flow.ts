@@ -173,7 +173,7 @@ const clean = (s: string) =>
 const price =
   /^(?:(?:გამარჯობა|hello|hi) ?)?(?:რა ღირს|რა ფასი აქვს|ფასი|ფასი რა არის|რა ღირს ეს საათი|ra girs|fasi|price|what price is this watch|what is the price of this watch|what(?: is|[’']s) the price|how much(?: is (?:it|this|this watch))?|რა ღირს ეს)$/;
 const when =
-  /^(?:როდის ჩამოვა|როდის ჩამოდის|როდის მოვა|რამდენ დღეში ჩამოვა|მიწოდების ვადა|rodis chamova|rodis mova|when will it come|when will it arrive|when does it arrive|delivery|how long does it take)$/;
+  /^(?:(?:გამარჯობა|სალამი|gamarjoba)[,!. ]+)?(?:როდის ჩამოვა|როდის ჩამოდის|როდის მოვა|რამდენ ?ხანში ჩამოვა|რამდენ დღეში ჩამოვა|მიწოდების ვადა|rodis chamova|rodis mova|when will it come|when will it arrive|when does it arrive|delivery|how long does it take)$/;
 const boxPic =
   /^(?:ყუთის ფოტო|ყუთის სურათი|ყუთის ფოტოს გამომიგზავნი[თ]?|ყუთის ფოტო გამომიგზავნე[თ]?|kutis foto|yutis foto|box photo|send (?:me )?(?:a )?(?:pic|picture|photo) of (?:the )?box)$/;
 const order =

@@ -42,7 +42,6 @@ type Op =
   | Action
   | ManualInput
   | { kind: "retry" | "unlock" };
-const suite = "https://business.facebook.com/latest/inbox/all?asset_id=1582316501621330";
 const channels = {
   Instagram: FaInstagram,
   Messenger: FaFacebookMessenger,
@@ -185,6 +184,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
     instagram: false,
     igSync: false,
     nativeInstagram: false,
+    suiteUrl: "",
     facebook: false,
   });
   const [active, setActive] = useState(demo ? "dea103" : "");
@@ -495,7 +495,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
           </label>
           {!demo && config.instagram && (
             <div className="ig-access">
-              <a href={suite} target="_blank" rel="noreferrer">
+              <a href={config.suiteUrl || "https://business.facebook.com/latest/inbox/all"} target="_blank" rel="noreferrer">
                 <FaInstagram /> Open Business Suite <FiExternalLink />
               </a>
               {metaEmpty && <small>Meta returned no Instagram chats. Check new DMs there.</small>}

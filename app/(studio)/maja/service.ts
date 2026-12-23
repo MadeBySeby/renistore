@@ -180,6 +180,9 @@ export function settings() {
       !!(env.MAJA_RESEND_KEY && env.MAJA_FROM && env.MAJA_NOTIFY),
     facebook,
     nativeInstagram: env.MAJA_IG_NATIVE === "on",
+    suiteUrl: env.MAJA_FB_PAGE && /^\d+$/.test(env.MAJA_FB_PAGE)
+      ? "https://business.facebook.com/latest/inbox/all?asset_id=" + env.MAJA_FB_PAGE
+      : "",
     igSync: !testOnly && linkedInstagram() && facebook && !!env.MAJA_IG_ACCOUNT,
     instagram: !!env.MAJA_IG_ACCOUNT && (linkedInstagram()
       ? facebook
