@@ -257,7 +257,19 @@ export function inbound(
     !t.sales.some((x) => x.state === "confirmed" || x.state === "processing")
   )
     return waiting(duration);
-  if (!o) return review("Confirm the exact variant before quoting");
+  if (!o) {
+    const greeting = /^(?:გამარჯობა|სალამი|gamarjoba|salami|hi|hello)$/.test(q);
+    const needsModel = greeting || price.test(q) || order.test(q) ||
+      /^(?:ეს გაქვთ|გაქვთ|ხელმისაწვდომია|es gaqvt|is this (?:still )?available)$/.test(q);
+    const result = review("Confirm the exact variant before quoting");
+    if (needsModel && !t.photo && !t.sales.length) {
+      const request = "რომელი საათი გაინტერესებთ? გამოგვიგზავნეთ ფოტო ან მოდელის დასახელება და ფასს გადავამოწმებთ.";
+      const recent = t.messages.some((m) =>
+        m.side === "out" && m.text.endsWith(request) && now - m.at < 3600000);
+      if (!recent) result.reply = (greeting ? "გამარჯობა! " : "") + request;
+    }
+    return result;
+  }
   if (order.test(q)) {
     if (
       t.sales.some((x) => x.state === "confirmed" || x.state === "processing")
