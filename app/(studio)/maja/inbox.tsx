@@ -180,6 +180,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
     email: false,
     auto: false,
     instagram: false,
+    igSync: false,
     facebook: false,
   });
   const [active, setActive] = useState(demo ? "dea103" : "");
@@ -191,6 +192,8 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
   const [message, setMessage] = useState("");
   const [access, setAccess] = useState("");
   const refreshId = useRef(0);
+  const syncing = useRef(false);
+  const [syncInfo, setSyncInfo] = useState("");
   const selected = rows.find((x) => x.ticket.id === active);
   const t = selected?.ticket;
   const filters = [
@@ -226,6 +229,8 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
           focus && data.rows.find((x: Row) => x.ticket.id === focus);
         setActive((direct || data.rows[0])?.ticket.id || "");
         setDetail(!!direct);
+      } else if (tab === 0 && data.rows.length) {
+        setActive((old) => old || data.rows[0].ticket.id);
       }
     } catch (e) {
       if (n === refreshId.current) {
@@ -251,6 +256,32 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
       window.removeEventListener("hashchange", focus);
     };
   }, [busy, demo, signed]);
+  async function sync(manual = false) {
+    if (syncing.current || busy || !signed || !config.igSync || demo) return;
+    syncing.current = true;
+    try {
+      const report = await call("", { sync: "instagram" });
+      const status = report.issue
+        ? report.issue + (report.code ? " Meta error " + report.code : "")
+        : "Instagram · " + report.checked + " recent chats · " +
+          report.recovered + " new messages" + (report.skipped ? " · check Instagram for missing details" : "");
+      setSyncInfo(time(report.at) + " · " + status);
+      if (manual) flash(status);
+      if (report.recovered || manual) await refresh();
+    } catch {
+      setSyncInfo("Could not sync. Check Instagram directly.");
+      if (manual) flash("Could not sync. Check Instagram directly.");
+    } finally {
+      syncing.current = false;
+    }
+  }
+  useEffect(() => {
+    if (!signed || demo || !config.igSync) return;
+    const check = () => { if (!document.hidden) void sync(); };
+    check();
+    const id = window.setInterval(check, 90000);
+    return () => window.clearInterval(id);
+  }, [signed, demo, config.igSync]);
   function choose(row?: Row) {
     setActive(row?.ticket.id || "");
     setDetail(!!row);
@@ -393,7 +424,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                   ? "Manual sends"
                   : "Drafts only"}
             </span>
-            <button aria-label="Refresh inbox" onClick={() => refresh()}>
+            <button aria-label="Refresh inbox" onClick={() => config.igSync && !syncing.current ? sync(true) : refresh()}>
               <FiRefreshCw />
             </button>
             <button
@@ -500,6 +531,14 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                 Instagram{" "}
                 <b>{config.instagram ? "Configured" : "Not connected"}</b>
               </div>
+              {config.igSync && (
+                <>
+                  <p aria-live="polite">{syncInfo || "Checking Instagram…"}</p>
+                  <button className="add" disabled={busy} onClick={() => sync(true)}>
+                    <FiRefreshCw /> Sync Instagram
+                  </button>
+                </>
+              )}
               <div>
                 Email alerts <b>{config.email ? "Configured" : "Off"}</b>
               </div>

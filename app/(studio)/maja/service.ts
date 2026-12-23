@@ -177,6 +177,7 @@ export function settings() {
       env.MAJA_ALERT_FORM === "on" ||
       !!(env.MAJA_RESEND_KEY && env.MAJA_FROM && env.MAJA_NOTIFY),
     facebook,
+    igSync: !testOnly && linkedInstagram() && facebook && !!env.MAJA_IG_ACCOUNT,
     instagram: !!env.MAJA_IG_ACCOUNT && (linkedInstagram()
       ? facebook
       : !!(env.MAJA_IG_TOKEN && env.MAJA_IG_SECRET)),
@@ -327,7 +328,10 @@ async function finish(r: Row, o: Outcome, automatic: boolean) {
   }
   return view(r);
 }
-export async function receive(job: Incoming) {
+export async function receive(
+  job: Incoming,
+  sync?: { recover: true; fresh: boolean; username?: string },
+) {
   const { id, channel, peer } = job,
     i = { ...job.input };
   const r =
@@ -337,7 +341,16 @@ export async function receive(job: Incoming) {
       peer,
       create(id, channel, channel + " · " + peer.slice(-5), false),
     );
-  if (r.data.events.includes(i.mid)) return;
+  const t = r.data;
+  if (t.events.includes(i.mid)) return false;
+  // Graph reads round timestamps to seconds. Webhooks may arrive later with a different ID.
+  if (channel === "Instagram" && t.messages.some(m => m.side === "in" &&
+      (sync || m.recovered) && Math.floor(m.at / 1000) === Math.floor(i.at / 1000) &&
+      m.text === i.text && !!m.image === !!i.image && (!!m.recovered !== !!sync))) return false;
+  if (sync && sync.username && /^[A-Za-z0-9._]{1,30}$/.test(sync.username))
+    t.name = "@" + sync.username;
+  const historic = sync && i.at < t.lastInbound;
+  if (historic && t.messages.length >= 70 && i.at < t.messages[0].at) return false;
   if (r.sending) throw new Conflict();
   if (i.image) {
     try {
@@ -348,8 +361,36 @@ export async function receive(job: Incoming) {
     }
   }
   if (i.other) i.image = undefined;
-  const o = inbound(r.data, i, Date.now(), catalog(i.ad));
+  if (historic) {
+    t.events = [...t.events.slice(-399), i.mid];
+    t.messages = [...t.messages, { side: "in" as const, at: i.at,
+      text: i.text || (i.image ? "" : "Check attachment on Instagram"),
+      image: i.image, recovered: true }].sort((a, b) => a.at - b.at).slice(-70);
+    await persist(r);
+    return true;
+  }
+  // History cannot create an order or repeat a reply to a customer.
+  const replay = sync && (!sync.fresh || i.at <= t.lastInbound ||
+    t.messages.some(m => m.side === "out" && m.at >= i.at));
+  if (sync) delete t.confirmAfter;
+  const first = !t.messages.length;
+  const o = inbound(t, i, Date.now(), catalog(i.ad));
+  if (sync) t.messages.at(-1)!.recovered = true;
+  if (replay) {
+    if (t.stage !== "check") {
+      t.stage = "reply";
+      t.reason = "Recovered from Instagram · check the chat before replying";
+    }
+    delete t.confirmAfter;
+    await finish(r, o.alert === "photo" ? { alert: "photo" } : {}, true);
+    return true;
+  }
+  if (channel === "Instagram" && first && !o.reply && i.at <= Date.now() + 60000 &&
+      Date.now() - i.at < 120000 && !i.ad && !i.other && i.text.trim()) {
+    o.reply = "გამარჯობა! თქვენი შეტყობინება მივიღეთ. მალე გიპასუხებთ.";
+  }
   await finish(r, o, true);
+  return true;
 }
 export async function operate(body: {
   id?: string;

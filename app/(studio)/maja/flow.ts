@@ -11,6 +11,7 @@ export type Line = {
   at: number;
   image?: string;
   draft?: boolean;
+  recovered?: boolean;
 };
 export type Source = {
   link: string;

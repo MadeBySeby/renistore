@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
+import { syncInstagram } from "../instagram";
 import { equal } from "../meta";
 import { Conflict, getPhoto, list, operate, ready, settings } from "../service";
 
@@ -82,6 +83,7 @@ export async function POST(req: NextRequest) {
       return res;
     }
     if (!authorized(req)) return json({}, 401);
+    if (b.sync === "instagram") return json(await syncInstagram());
     return json(await operate(b));
   } catch (e) {
     return e instanceof Conflict
