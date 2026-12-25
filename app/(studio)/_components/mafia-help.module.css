@@ -1,0 +1,8 @@
+.help.help { max-width: 46rem; padding-block: 3rem 5rem; overflow-wrap: anywhere; }
+.help.help h1, .help.help h2 { letter-spacing: 0; line-height: 1.25; }
+.help.help h1 { font-size: 2.5rem; margin: 1rem 0; }
+.help.help h2 { font-size: 1.2rem; margin-bottom: .55rem; }
+.help section { margin-top: 1.6rem; padding-top: 1.6rem; border-top: 1px solid var(--line); }
+.help p { color: var(--muted); line-height: 1.75; }
+.help.help a { display: block; width: fit-content; color: var(--accent); margin-top: 1rem; font-weight: 700; text-underline-offset: .26em; }
+@media (max-width: 560px) { .help.help h1 { font-size: 1.6rem; } }
