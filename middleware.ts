@@ -108,6 +108,7 @@ export const config = {
     "/",
     "/ka",
     "/ka/portfolio/:path*",
+    "/ka/mafia/:path*",
     "/ka/skills",
     "/ka/about",
     "/(en|ka)/(dashboard|profile|login|signup)/:path*",
