@@ -1,5 +1,10 @@
 // UI and team notification strings only. Never translate customer content, outgoing messages or saved drafts.
 export const georgian: Record<string, string> = {
+  "Main navigation": "მთავარი მენიუ",
+  "Signing in…": "შესვლა…",
+  "Latest": "ბოლო შეტყობინება",
+  "GPT uses up to 4 texts. No photos.": "GPT იღებს მაქს. 4 ტექსტს, ფოტოების გარეშე.",
+  "Delivery time": "ვადა",
   "Loading photo…": "ფოტო იტვირთება…",
   "Photo unavailable": "ფოტო ვერ ჩაიტვირთა",
   "Enlarge photo": "ფოტოს გადიდება",

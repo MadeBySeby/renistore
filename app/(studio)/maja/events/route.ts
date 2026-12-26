@@ -1,3 +1,4 @@
+import { replies } from "../replies";
 import { createHash, createHmac } from "node:crypto";
 import { equal } from "../meta";
 import { handoff } from "../review";
@@ -6,8 +7,7 @@ import { faqEnabled, reference, sendFaq, verifiedTarget } from "../social";
 import { reserveFaq, reviews } from "../storage";
 
 export const runtime = "nodejs";
-const delivery = "შეკვეთის დადასტურებიდან საათი დაახლოებით 10–12 დღეში ჩამოვა.";
-const ordering = "მოგვწერე მოდელის დასახელება ან გამოგვიგზავნე ფოტო. ფასსა და ჩამოსვლის ვადას შეგითანხმებთ, შემდეგ კი შეკვეთას აქვე, ჩატში დაადასტურებ.";
+const { delivery, ordering } = replies.ka;
 const clean = (s: string) => s.toLowerCase().trim().replace(/[?!.,…？\s]+$/u, "")
   .replace(/^(?:გამარჯობა|სალამი|gamarjoba|salami|hello|hi)[,.!\s]+/u, "").replace(/\s+/g, " ");
 
@@ -20,9 +20,9 @@ function faq(text: string) {
   if (/^როგორ (?:შევუკვეთო|შეგიკვეთოთ|შევუკვეთო თქვენთან|შევუკვეთოთ|შეიძლება შეკვეთა|ხდება შეკვეთა|ხდება შეკვეთის გაფორმება|გავაფორმო შეკვეთა|შევძლებ შეკვეთას)(?: საათი)?$|^შეკვეთის წესი$/.test(q) ||
       /^rogor (?:shevukveto|shegikvetot|xdeba shekveta|shevukveto saati)$/.test(q)) return ordering;
   if (/^(?:how long does (?:shipping|delivery) take|when will (?:the watch|it) arrive|delivery time)$/.test(q))
-    return "Estimated arrival is 10–12 days after order confirmation.";
+    return replies.en.delivery;
   if (/^how (?:can|do) i (?:order|place an order)(?: a watch)?$/.test(q))
-    return "Send us the watch model or a photo. We’ll check the price and estimated arrival, then you can confirm your order here in chat.";
+    return replies.en.ordering;
 }
 
 function verified(req: Request, body: string) {

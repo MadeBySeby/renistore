@@ -1,9 +1,23 @@
 "use client";
 import { useInboxLanguage, LanguageButton } from "./language";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { MobileTabs } from "./mobile";
+import { WatchLookup } from "./lookup";
+import { replies } from "./replies";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+  type ReactNode,
+} from "react";
 import {
   FiArrowLeft,
+  FiArrowDown,
+  FiShoppingBag,
+  FiChevronDown,
   FiArrowRight,
   FiCheck,
   FiCheckCircle,
@@ -69,7 +83,7 @@ const states: Record<string, string> = {
 };
 const overdueMs = 15 * 60_000;
 type Row = SocialData["rows"][number];
-type Draft = {
+export type Draft = {
   text: string;
   requestId: string;
   support?: boolean;
@@ -110,6 +124,9 @@ export function SocialInbox({
   suite,
   initial,
   direct,
+  mobile,
+  drafts,
+  setDrafts,
   lookup,
   logout,
 }: {
@@ -117,6 +134,9 @@ export function SocialInbox({
   suite: string;
   initial: SocialData;
   direct: string;
+  mobile: boolean;
+  drafts: Record<string, Draft>;
+  setDrafts: Dispatch<SetStateAction<Record<string, Draft>>>;
   lookup?: PhotoLookup;
   logout: () => Promise<void>;
 }) {
@@ -128,7 +148,14 @@ export function SocialInbox({
   const [loading, setLoading] = useState(false);
   const [retry, reload] = useState(0);
   const [cache, setCache] = useState<Record<string, Loaded>>({});
-  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [localLookup, setLocalLookup] = useState(false);
+  const [expanded, expand] = useState("");
+  const [readingOlder, setReadingOlder] = useState(false);
+  const pinned = useRef(true);
+  const feed = useRef<HTMLDivElement>(null);
+  const reply = useRef<HTMLTextAreaElement>(null);
+  const threads = useRef<HTMLDivElement>(null);
+  const listTop = useRef(0);
   const [filter, setFilter] = useState<Filter>("All");
   const [query, setQuery] = useState("");
   const [seen, setSeen] = useState(seenBefore);
@@ -223,8 +250,34 @@ export function SocialInbox({
         void load(row, false, true);
     }
   }, [data, cache, focus]);
+  // Follow the conversation while the keyboard, composer or photo preview
+  // changes size. Leave someone reading an earlier message where they are.
+  function latest() {
+    pinned.current = true;
+    setReadingOlder(false);
+    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+  }
+  useLayoutEffect(() => {
+    expand("");
+    const panel = feed.current;
+    if (!panel) {
+      if (mobile && threads.current) threads.current.scrollTop = listTop.current;
+      return;
+    }
+    latest();
+    const observer = new ResizeObserver(() => {
+      if (pinned.current || panel.scrollHeight <= panel.clientHeight) latest();
+    });
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [focus, mobile]);
+  const lastKey = history?.messages.at(-1)?.key;
+  useLayoutEffect(() => {
+    if (lastKey && pinned.current) latest();
+  }, [lastKey]);
   useEffect(() => {
-    const key = history?.messages.at(-1)?.key;
+    const key = lastKey;
+    if (readingOlder) return;
     if (!key || !focus || !selected || entry?.error) return;
     function mark() {
       if (document.hidden || !key) return;
@@ -240,7 +293,7 @@ export function SocialInbox({
     mark();
     document.addEventListener("visibilitychange", mark);
     return () => document.removeEventListener("visibilitychange", mark);
-  }, [focus, history?.revision, entry?.error, selected?.ref]);
+  }, [focus, lastKey, entry?.error, selected?.ref, readingOlder]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -296,12 +349,38 @@ export function SocialInbox({
   }, [retry]);
 
   function open(row?: Row) {
+    const nav = window.history;
+    if (!row && nav.state?.majaThread) {
+      nav.back();
+      return;
+    }
+    const target = row ? "#social/" + row.ref : "#social";
+    if (mobile && !focus && row) {
+      listTop.current = threads.current?.scrollTop || 0;
+      nav.pushState({ majaThread: true }, "", target);
+    } else nav.replaceState(nav.state?.majaThread ? { majaThread: true } : null, "", target);
     active.current = row?.ref ?? "";
     select(active.current);
-    window.history.replaceState(null, "", row ? "#social/" + row.ref : "#social");
     if (row && (!cache[row.ref]?.history || Date.now() - (cache[row.ref]?.checked || 0) > 2000))
       void load(row, true);
   }
+  // A swipe back closes a mobile chat. Jumping to the next unanswered
+  // chat replaces the same history entry instead of building a back stack.
+  useEffect(() => {
+    function navigate() {
+      const match = /^#social(?:\/([a-f0-9]{32}))?$/.exec(location.hash);
+      if (!match && location.hash) return;
+      const id = match?.[1] || "";
+      if (!active.current && id) listTop.current = threads.current?.scrollTop || 0;
+      active.current = id;
+      select(id);
+      const row = previous.current.rows.find((r) => r.ref === id);
+      if (row) void load(row, true);
+      else if (id) reload((n) => n + 1);
+    }
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
   const disconnected =
     error || data.channels.some((c) => c.channel === selected?.channel && c.state === "error");
   const needsSupport = history?.mode === "support";
@@ -317,6 +396,25 @@ export function SocialInbox({
     !entry?.error &&
     !!draft.text.trim() &&
     (!needsSupport || !!draft.support);
+  useLayoutEffect(() => {
+    const el = reply.current;
+    if (!el) return;
+    const resize = () => {
+      el.style.height = "auto";
+      if (mobile) el.style.height = el.scrollHeight + (el.offsetHeight - el.clientHeight) + "px";
+    };
+    resize();
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, [draft.text, mobile, focus, editable]);
+  function write(text: string) {
+    update(focus, {
+      text,
+      requestId: crypto.randomUUID(),
+      note: "",
+      basedOn: text ? history?.revision : undefined,
+    });
+  }
   async function markDone(done: boolean) {
     if (!selected || !history || marking) return;
     setMarking(focus);
@@ -413,7 +511,12 @@ export function SocialInbox({
     }
   }
   const link = (
-    <a target="_blank" rel="noreferrer" href={suite || "https://business.facebook.com/latest/inbox/all"}>
+    <a
+      target="_blank"
+      aria-label="Business Suite"
+      rel="noreferrer"
+      href={suite || "https://business.facebook.com/latest/inbox/all"}
+    >
       Business Suite <FiExternalLink />
     </a>
   );
@@ -537,27 +640,38 @@ export function SocialInbox({
   }
   return (
     <div className={"desk social" + (focus ? " detail" : "")}>
-      <header>
-        {logo}
-        <span className="brand">{tr("Inbox")}</span>
-        <div className="space" />
-        <LanguageButton />
-        <a href="#watch" className="lookup-link" title={tr("Watch lookup")} aria-label={tr("Watch lookup")}>
-          <FiWatch />
-          <span>{tr("Watch lookup")}</span>
-        </a>
-        <a href="#inbox">
-          <FiInbox /> {tr("Sales inbox")}
-        </a>
-        <button aria-label={tr("Sign out")} title={tr("Sign out")} onClick={logout}>
-          <FiLogOut />
-        </button>
-      </header>
+      {(!mobile || !focus) && (
+        <header>
+          {logo}
+          {mobile ? <h1>{tr("Conversations")}</h1> : <span className="brand">{tr("Inbox")}</span>}
+          <div className="space" />
+          <LanguageButton />
+          {!mobile && (
+            <>
+              <a
+                href="#watch"
+                className="lookup-link"
+                title={tr("Watch lookup")}
+                aria-label={tr("Watch lookup")}
+              >
+                <FiWatch />
+                <span>{tr("Watch lookup")}</span>
+              </a>
+              <a href="#inbox">
+                <FiInbox /> {tr("Sales inbox")}
+              </a>
+            </>
+          )}
+          <button aria-label={tr("Sign out")} title={tr("Sign out")} onClick={logout}>
+            <FiLogOut />
+          </button>
+        </header>
+      )}
       <main className="shell">
         <aside className="rail">
           <div className="rail-head">
             <div className="line">
-              <h1>{tr("Conversations")}</h1>
+              {!mobile && <h1>{tr("Conversations")}</h1>}
               <button
                 aria-label={tr("Refresh live messages")}
                 title={tr("Refresh")}
@@ -583,10 +697,13 @@ export function SocialInbox({
                   key={key}
                   aria-pressed={filter === key}
                   className={filter === key ? "current" : ""}
-                  onClick={() => setFilter(key)}
+                  onClick={() => {
+                    setFilter(key);
+                    threads.current?.scrollTo({ top: 0 });
+                  }}
                 >
                   {tr(key)}
-                  {groups[key].length > 0 && <b>{groups[key].length}</b>}
+                  {(mobile || groups[key].length > 0) && <b>{groups[key].length}</b>}
                 </button>
               ))}
             </nav>
@@ -596,7 +713,7 @@ export function SocialInbox({
               {tr("Some updates are unavailable. Refresh or check Business Suite.")}
             </small>
           )}
-          <div className="threads">
+          <div className="threads" ref={threads}>
             {visible.map(tile)}
             {!visible.length && (
               <div className="nothing">
@@ -633,7 +750,7 @@ export function SocialInbox({
               <time>{clock.format(data.checked)}</time>
             </div>
             <small>
-              {tr("Requests and other files in")} {link}
+              {!mobile && tr("Requests and other files in")} {link}
             </small>
           </div>
         </aside>
@@ -652,7 +769,7 @@ export function SocialInbox({
                 <h2>{selected?.name || tr("Conversation")}</h2>
                 <small>{selected?.channel}</small>
               </div>
-              <div className="space" />
+              {!mobile && <div className="space" />}
               {upNext && (
                 <button
                   className="next"
@@ -660,45 +777,71 @@ export function SocialInbox({
                   title={tr("Next unanswered chat")}
                   onClick={() => open(upNext.row)}
                 >
-                  {tr("Next")} <FiArrowRight />
+                  <span>{tr("Next")}</span> <FiArrowRight />
                 </button>
               )}
+              {mobile && <LanguageButton />}
               {link}
             </div>
             {current && summary && (summary.pending || summary.done) && (
               <div className={"task-bar" + (current.review ? " attention" : "")}>
-                <div>
-                  <strong>{current.label}</strong>
-                  {summary.pending && (
-                    <span className={current.overdue ? "late" : ""}>
-                      {current.overdue ? tr("Overdue ·") + " " : ""}
-                      {elapsed(summary.since, clockNow, ka)}
-                    </span>
-                  )}
-                  {summary.pending && help && <p>{tr(reasons[help][1])}</p>}
-                  {summary.pending && summary.pendingPhoto && (
+                <div className="task-info">
+                  {mobile && summary.pending ? (
                     <button
-                      className="show-chat-photo"
-                      onClick={() => {
-                        const photos = chatPanel.current?.querySelectorAll(".bubble.in .chat-photo");
-                        photos?.[photos.length - 1]?.scrollIntoView({ block: "center" });
-                      }}
+                      type="button"
+                      className="task-summary"
+                      aria-expanded={expanded === focus}
+                      onClick={() => expand(expanded === focus ? "" : focus)}
                     >
-                      <FiImage />
-                      {tr("Go to photo")}
+                      <strong>
+                        {current.label} <FiChevronDown />
+                      </strong>
+                      <span className={current.overdue ? "late" : ""}>
+                        {current.overdue ? tr("Overdue ·") + " " : ""}
+                        {elapsed(summary.since, clockNow, ka)}
+                      </span>
                     </button>
+                  ) : (
+                    <>
+                      <strong>{current.label}</strong>
+                      {summary.pending && (
+                        <span className={current.overdue ? "late" : ""}>
+                          {current.overdue ? tr("Overdue ·") + " " : ""}
+                          {elapsed(summary.since, clockNow, ka)}
+                        </span>
+                      )}
+                    </>
                   )}
-                  {summary.pending && summary.mail && (
-                    <small>
-                      <FiMail />{" "}
-                      {summary.mail === "sent"
-                        ? tr("Alert submitted")
-                        : summary.mail === "pending"
-                          ? tr("Sending alert…")
-                          : tr("Email alert failed")}
-                    </small>
+                  {summary.pending && help && (!mobile || expanded === focus) && (
+                    <p>{tr(reasons[help][1])}</p>
                   )}
+                  {summary.pending &&
+                    summary.mail &&
+                    (!mobile || expanded === focus || summary.mail === "failed") && (
+                      <small>
+                        <FiMail />{" "}
+                        {summary.mail === "sent"
+                          ? tr("Alert submitted")
+                          : summary.mail === "pending"
+                            ? tr("Sending alert…")
+                            : tr("Email alert failed")}
+                      </small>
+                    )}
                 </div>
+                {summary.pending && summary.pendingPhoto && (
+                  <button
+                    className="show-chat-photo"
+                    aria-label={tr("Go to photo")}
+                    title={tr("Go to photo")}
+                    onClick={() => {
+                      const photos = chatPanel.current?.querySelectorAll(".bubble.in .chat-photo");
+                      photos?.[photos.length - 1]?.scrollIntoView({ block: "center" });
+                    }}
+                  >
+                    <FiImage />
+                    {tr("Go to photo")}
+                  </button>
+                )}
                 <button
                   disabled={!!marking || draft.busy || draft.generating || disconnected || entry?.error}
                   onClick={() => void markDone(!summary.done)}
@@ -714,51 +857,57 @@ export function SocialInbox({
               </div>
             )}
             <div className="chat" ref={chatPanel}>
-              <div
-                className="history"
-                key={focus}
-                ref={(el) => {
-                  const stamp = history?.messages.at(-1)?.key;
-                  if (el && stamp && el.dataset.stamp !== stamp) {
-                    el.scrollTop = el.scrollHeight;
-                    el.dataset.stamp = stamp;
-                  }
-                }}
-              >
-                {!selected ? (
-                  <p>{tr("Chat unavailable. Check Business Suite.")}</p>
-                ) : (
-                  !history && !entry?.error && <p>{tr("Loading…")}</p>
-                )}
-                {selected && history?.more && <small>{tr("Showing the latest 40 messages")}</small>}
-                {selected && history?.messages.length === 0 && <p>{tr("No messages available.")}</p>}
-                {selected &&
-                  history?.messages.map((m) => (
-                    <div key={m.key} className={"bubble " + (m.out ? "out" : "in")}>
-                      <div>
-                        {m.text && <p>{m.text}</p>}
-                        {m.photos?.map((slot) => (
-                          <ChatPhoto
-                            key={slot}
-                            thread={selected.ref}
-                            handle={selected.handle}
-                            message={m.key}
-                            slot={slot}
-                            lookup={lookup}
-                            suite={suite}
-                          />
-                        ))}
-                        {m.attachment && (!m.photos?.length || m.otherAttachment) && (
-                          <p>{tr("Attachment · View in the original app")}</p>
-                        )}
-                        {!m.text && !m.attachment && <p>{tr("Open in the original app")}</p>}
+              <div className="history-wrap">
+                <div
+                  className="history"
+                  key={focus}
+                  ref={feed}
+                  onScroll={(e) => {
+                    const el = e.currentTarget;
+                    pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+                    setReadingOlder(!pinned.current);
+                  }}
+                >
+                  {!selected ? (
+                    <p>{tr("Chat unavailable. Check Business Suite.")}</p>
+                  ) : (
+                    !history && !entry?.error && <p>{tr("Loading…")}</p>
+                  )}
+                  {selected && history?.more && <small>{tr("Showing the latest 40 messages")}</small>}
+                  {selected && history?.messages.length === 0 && <p>{tr("No messages available.")}</p>}
+                  {selected &&
+                    history?.messages.map((m) => (
+                      <div key={m.key} className={"bubble " + (m.out ? "out" : "in")}>
+                        <div>
+                          {m.text && <p>{m.text}</p>}
+                          {m.photos?.map((slot) => (
+                            <ChatPhoto
+                              key={slot}
+                              thread={selected.ref}
+                              handle={selected.handle}
+                              message={m.key}
+                              slot={slot}
+                              lookup={lookup}
+                              suite={suite}
+                            />
+                          ))}
+                          {m.attachment && (!m.photos?.length || m.otherAttachment) && (
+                            <p>{tr("Attachment · View in the original app")}</p>
+                          )}
+                          {!m.text && !m.attachment && <p>{tr("Open in the original app")}</p>}
+                        </div>
+                        <small>
+                          {m.failed ? tr("Send failed") : m.out ? tr("Maja") : selected.name}{" "}
+                          {m.at ? "· " + date.format(m.at) : ""}
+                        </small>
                       </div>
-                      <small>
-                        {m.failed ? tr("Send failed") : m.out ? tr("Maja") : selected.name}{" "}
-                        {m.at ? "· " + date.format(m.at) : ""}
-                      </small>
-                    </div>
-                  ))}
+                    ))}
+                </div>
+                {readingOlder && (
+                  <button className="jump-latest" type="button" onClick={latest}>
+                    <FiArrowDown /> {current?.fresh ? tr("New message") : tr("Latest")}
+                  </button>
+                )}
               </div>
               {selected && (entry?.error || disconnected) && (
                 <small role="alert">{tr("Refresh failed. Check Business Suite or refresh the chat.")}</small>
@@ -774,34 +923,68 @@ export function SocialInbox({
                       void send();
                     }}
                   >
-                    {canDraft && !summary?.done && !draft.text && (
-                      <div className="line gpt-line">
-                        <button
-                          type="button"
-                          disabled={draft.busy || draft.generating || entry?.error || disconnected}
-                          onClick={() => void suggest()}
-                        >
-                          <FiZap />
-                          {draft.generating ? tr("Drafting…") : tr("Draft with GPT")}
-                        </button>
-                        <small>{tr("Shares up to 4 recent texts with OpenAI. No photos. You send.")}</small>
-                      </div>
-                    )}
+                    {(mobile || canDraft) &&
+                      history.mode === "standard" &&
+                      history.messages.at(-1)?.out === false &&
+                      !summary?.done &&
+                      !draft.text && (
+                        <div className="line gpt-line">
+                          {mobile && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={draft.busy || draft.generating}
+                                onClick={() => write(replies[ka ? "ka" : "en"].delivery)}
+                              >
+                                <FiClock />
+                                {tr("Delivery time")}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={draft.busy || draft.generating}
+                                onClick={() => write(replies[ka ? "ka" : "en"].ordering)}
+                              >
+                                <FiShoppingBag />
+                                {tr("How to order")}
+                              </button>
+                            </>
+                          )}
+                          {canDraft && (
+                            <>
+                              <button
+                                aria-label={draft.generating ? tr("Drafting…") : tr("Draft with GPT")}
+                                className="draft-gpt"
+                                type="button"
+                                disabled={draft.busy || draft.generating || entry?.error || disconnected}
+                                onClick={() => void suggest()}
+                              >
+                                <FiZap />
+                                {mobile
+                                  ? draft.generating
+                                    ? "…"
+                                    : "GPT"
+                                  : draft.generating
+                                    ? tr("Drafting…")
+                                    : tr("Draft with GPT")}
+                              </button>
+                              <small>
+                                {mobile
+                                  ? tr("GPT uses up to 4 texts. No photos.")
+                                  : tr("Shares up to 4 recent texts with OpenAI. No photos. You send.")}
+                              </small>
+                            </>
+                          )}
+                        </div>
+                      )}
                     <textarea
                       aria-label={tr("Write a reply")}
                       placeholder={tr("Write a reply…")}
-                      rows={2}
+                      ref={reply}
+                      rows={mobile ? 1 : 2}
                       maxLength={1000}
                       value={draft.text}
                       disabled={draft.busy || draft.generating}
-                      onChange={(e) =>
-                        update(focus, {
-                          text: e.target.value,
-                          requestId: crypto.randomUUID(),
-                          note: "",
-                          basedOn: e.target.value ? history.revision : undefined,
-                        })
-                      }
+                      onChange={(e) => write(e.target.value)}
                     />
                     {needsSupport && (
                       <label className="support-check">
@@ -814,15 +997,24 @@ export function SocialInbox({
                         {tr("This is a personal reply to an unresolved question, with no promotion.")}
                       </label>
                     )}
-                    <div className="line">
-                      <small role="status">
+                    <div className="line send-line">
+                      <small
+                        role="status"
+                        hidden={mobile && !stale && !draft.note && !needsSupport && draft.text.length < 850}
+                      >
                         {stale
                           ? tr("New activity. Review and edit this draft.")
                           : tr(draft.note || "") ||
                             (needsSupport ? tr("Support only · 7 days") : draft.text.length + " / 1000")}
                       </small>
-                      <button type="submit" className="primary" disabled={!canSend}>
-                        <FiSend /> {draft.busy ? tr("Sending…") : tr("Send")}
+                      <button
+                        type="submit"
+                        className="primary"
+                        disabled={!canSend}
+                        aria-label={draft.busy ? tr("Sending…") : tr("Send")}
+                      >
+                        {draft.busy && mobile ? "…" : <FiSend />}{" "}
+                        {!mobile && (draft.busy ? tr("Sending…") : tr("Send"))}
                       </button>
                     </div>
                   </form>
@@ -908,6 +1100,8 @@ export function SocialInbox({
           </section>
         )}
       </main>
+      {mobile && !focus && <MobileTabs onLookup={lookup ? () => setLocalLookup(true) : undefined} />}
+      {localLookup && lookup && <WatchLookup {...lookup} initial="" close={() => setLocalLookup(false)} />}
     </div>
   );
 }

@@ -23,7 +23,8 @@ import {
 } from "react-icons/fi";
 import { FaFacebookMessenger, FaInstagram, FaStore } from "react-icons/fa";
 import { WatchLookup } from "./lookup";
-import { SocialInbox } from "./social-inbox";
+import { MobileTabs, useMobileLayout } from "./mobile";
+import { SocialInbox, type Draft } from "./social-inbox";
 import type { SocialData } from "./social";
 import {
   act,
@@ -188,6 +189,10 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
 function InboxContent({ sample }: { sample: string }) {
   const { tr } = useInboxLanguage();
   const demo = !!sample;
+  const mobile = useMobileLayout();
+  const [starting, setStarting] = useState(!demo);
+  const [directThread, setDirectThread] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [signed, setSigned] = useState(demo);
   const [rows, setRows] = useState<Row[]>(() => (demo ? seed(sample) : []));
   const [config, setConfig] = useState({
@@ -260,6 +265,7 @@ function InboxContent({ sample }: { sample: string }) {
       setSigned(true);
       if (initial) {
         setSocial(data.socialPage ?? null);
+        setDirectThread(/^social\/([a-f0-9]{32})$/.exec(hash)?.[1] || "");
         if (focus === "watch" && data.settings.lookupLimit) setLookup("");
         const direct =
           focus && data.rows.find((x: Row) => x.ticket.id === focus);
@@ -272,13 +278,14 @@ function InboxContent({ sample }: { sample: string }) {
       if (n === refreshId.current) {
         if (errorMsg(e).includes("Sign in")) {
           setSigned(false);
+          setDrafts({});
           setRows([]);
         } else flash(errorMsg(e));
       }
     }
   }
   useEffect(() => {
-    if (!demo) void refresh(true);
+    if (!demo) void refresh(true).finally(() => setStarting(false));
   }, [demo]);
   useEffect(() => {
     if (!signed || demo || busy) return;
@@ -287,7 +294,11 @@ function InboxContent({ sample }: { sample: string }) {
     };
     const poll = setInterval(reloadVisible, 20000);
     document.addEventListener("visibilitychange", reloadVisible);
-    const focus = () => void refresh(true);
+    const focus = () => {
+      if (social && /^(?:#social(?:\/[a-f0-9]{32})?)?$/.test(location.hash))
+        return;
+      void refresh(true);
+    };
     window.addEventListener("hashchange", focus);
     return () => {
       clearInterval(poll);
@@ -429,6 +440,13 @@ function InboxContent({ sample }: { sample: string }) {
       <FiX />
     </button>
   );
+  if (starting)
+    return (
+      <main className="login checking-login" role="status">
+        {logo()}
+        <span>{tr("Loading…")}</span>
+      </main>
+    );
   if (!signed)
     return (
       <main className="login">
@@ -437,7 +455,7 @@ function InboxContent({ sample }: { sample: string }) {
             e.preventDefault();
             setBusy(true);
             try {
-              await call("", { login: access });
+              await call("", { login: access.trim() });
               setAccess("");
               await refresh(true);
             } catch (e) {
@@ -456,13 +474,17 @@ function InboxContent({ sample }: { sample: string }) {
             {tr("Private access key")}
             <input
               type="password"
+              name="maja-access"
+              autoComplete="current-password"
+              autoCapitalize="none"
+              spellCheck={false}
               value={access}
               onChange={(e) => setAccess(e.target.value)}
               required
             />
           </label>
           <button className="primary" disabled={busy}>
-            {tr("Sign in")}
+            {busy ? tr("Signing in…") : tr("Sign in")}
           </button>
           <a href="/maja/privacy">{tr("Privacy & data deletion")}</a>
         </form>
@@ -475,11 +497,18 @@ function InboxContent({ sample }: { sample: string }) {
         logo={logo()}
         suite={config.suiteUrl}
         initial={social}
-        lookup={config.lookupLimit ? {
-          limit:config.lookupLimit,
-          run:(watchPhoto)=>call("",{watchPhoto}),
-        }:undefined}
-        direct={/^#social\/([a-f0-9]{32})$/.exec(location.hash)?.[1] || ""}
+        lookup={
+          config.lookupLimit
+            ? {
+                limit: config.lookupLimit,
+                run: (watchPhoto) => call("", { watchPhoto }),
+              }
+            : undefined
+        }
+        direct={directThread}
+        mobile={mobile}
+        drafts={drafts}
+        setDrafts={setDrafts}
         logout={async () => {
           await call("", { logout: true });
           location.reload();
@@ -487,7 +516,7 @@ function InboxContent({ sample }: { sample: string }) {
       />
     );
   return (
-    <div className={"desk " + (detail ? "detail" : "")}>
+    <div className={"desk sales " + (detail ? "detail" : "")}>
       <header>
         {logo()}
         <span className="brand">{tr("Sales inbox")}</span>
@@ -575,12 +604,12 @@ function InboxContent({ sample }: { sample: string }) {
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
-          {!demo && config.social && (
+          {!demo && config.social && !mobile && (
             <a className="secondary social-open" href="#social">
               <FiInbox /> {tr("Live messages")} <FiExternalLink />
             </a>
           )}
-          {!demo && !!config.lookupLimit && (
+          {!demo && !!config.lookupLimit && !(mobile && config.social) && (
             <button className="secondary" onClick={() => setLookup("")}>
               <FiSearch /> {tr("Watch lookup")}
             </button>
@@ -1003,6 +1032,12 @@ function InboxContent({ sample }: { sample: string }) {
           </div>
         )}
       </main>
+      {mobile && !demo && config.social && !detail && (
+        <MobileTabs
+          sales
+          onLookup={config.lookupLimit ? () => setLookup("") : undefined}
+        />
+      )}
       {!demo && lookup !== null && !!config.lookupLimit && (
         <WatchLookup
           initial={lookup}
