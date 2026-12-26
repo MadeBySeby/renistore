@@ -73,16 +73,19 @@ export async function reserveLookup() {
   const day = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Tbilisi",
   }).format(new Date());
-  const name = "watch-lookups/" + day;
+  const name = "watch-lookups/current";
   for (let i = 0; i < 4; i++) {
     const prior = await target.getWithMetadata(name, { type: "text" });
-    const count = prior ? Number(prior.data) : 0;
+    const usage = prior && JSON.parse(prior.data);
+    if (prior && (!usage || typeof usage.day !== "string" || usage.day > day))
+      throw new Error("Invalid quota date");
+    const count = usage?.day === day ? usage.count : 0;
     if (!Number.isSafeInteger(count) || count < 0)
       throw new Error("Invalid count");
     if (count >= dailyLookupLimit) return -1;
     const write = await target.set(
       name,
-      String(count + 1),
+      JSON.stringify({ day, count: count + 1 }),
       prior ? { onlyIfMatch: prior.etag } : { onlyIfNew: true },
     );
     if (write.modified) return dailyLookupLimit - count - 1;
