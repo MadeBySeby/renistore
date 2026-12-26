@@ -1,4 +1,4 @@
-import { replies } from "../replies";
+import { prompts, replies } from "../replies";
 import { createHash, createHmac } from "node:crypto";
 import { equal } from "../meta";
 import { handoff } from "../review";
@@ -29,6 +29,16 @@ function faq(text: string) {
     return replies.en.ordering;
 }
 
+// Zernio can place tap metadata on either the message or its event.
+// Unknown and conflicting button IDs belong to a different workflow.
+type TapMeta = { postbackPayload?: unknown; quickReplyPayload?: unknown; postback?: unknown; quickReply?: unknown };
+function getPrompt(...sources: (TapMeta | undefined)[]) {
+  const ids = sources.flatMap(meta => [meta?.postbackPayload, meta?.quickReplyPayload])
+    .filter(id => id != null);
+  if (!ids.length) return sources.some(meta => meta?.postback || meta?.quickReply) ? null : undefined;
+  return prompts.find(p => ids.every(id => id === p.payload)) ?? null;
+}
+
 function verified(req: Request, body: string) {
   const secret = process.env.MAJA_ZERNIO_HOOK_SECRET;
   const id = req.headers.get("webhook-id");
@@ -54,10 +64,14 @@ export async function POST(req: Request) {
     if (!m || m.direction !== "incoming" || !m.id || m.isDeleted || m.isEdited ||
         m.storyReply || m.isStoryMention || m.metadata?.isStandby || event.data.metadata?.isStandby ||
         event.data.conversation?.id !== m.conversationId || m.metadata?.standby || event.data.metadata?.standby) return ack();
-    // Instagram handles its own native suggested-question taps.
-    if (m.platform === "instagram" && (event.data.metadata?.postback || event.data.metadata?.quickReply ||
-        m.metadata?.postback || m.metadata?.quickReply)) return ack();
-    const answer = !m.attachments?.length && typeof m.message === "string" && m.message.length <= 110 ? faq(m.message) : undefined;
+    const prompt = getPrompt(m.metadata, event.data.metadata);
+    if (prompt === null) return ack();
+    const text = m.message ?? "";
+    // A postback may have only a payload. A typed question must still match in full.
+    const matchesTap = (value: string) => value === "" || value === prompt?.title || value === prompt?.payload;
+    const answer = !m.attachments?.length && typeof text === "string" && text.length <= 110
+      ? prompt ? (matchesTap(text) ? replies.ka[prompt.topic] : undefined) : faq(text)
+      : undefined;
     const age = Date.now() - Date.parse(m.createdAt);
     if (!Number.isFinite(age) || age < -10000 || age > 600000) return ack();
     // Let consecutive messages, edits or another operator's response reach the thread.
@@ -72,7 +86,7 @@ export async function POST(req: Request) {
     const review = (await reviews())[ref];
     if (review?.done && review.key === last.key) return ack();
     const turn = pendingTurn(messages, boundary(review));
-    if (!answer || age > 120000 || last.attachment || last.text !== m.message) {
+    if (!answer || age > 120000 || last.attachment || (prompt ? !matchesTap(last.text) : last.text !== text)) {
       const reason = flagFor(classify(turn));
       if (reason) await handoff(ref, thread.chat, reason);
       return ack();

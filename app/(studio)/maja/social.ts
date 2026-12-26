@@ -1,4 +1,5 @@
 import { createHash, createHmac } from "node:crypto";
+import { prompts, replies } from "./replies";
 import { chatImage } from "./chat-image";
 import { equal } from "./meta";
 import { onNetlify, reviews } from "./storage";
@@ -238,10 +239,10 @@ export async function verifiedTarget(platform: string, accountId: string, id: st
 }
 export function sendFaq(target: Target, text: string, eventKey: string) {
   if (!faqEnabled()) throw Error("Disabled");
-  return deliver(target, text, "maja-faq-" + eventKey, false);
+  return deliver(target, text, "maja-faq-" + eventKey, false, text === replies.ka.greeting);
 }
 
-async function deliver(target: Target, text: string, idempotencyKey: string, support: boolean) {
+async function deliver(target: Target, text: string, idempotencyKey: string, support: boolean, offerPrompts = false) {
   const fail = (status: number, error: string) => ({ status, body: { error } });
   const unknown = () => fail(502, "Send unconfirmed. Check the chat in Business Suite before retrying.");
   try {
@@ -253,6 +254,7 @@ async function deliver(target: Target, text: string, idempotencyKey: string, sup
       },
       body: JSON.stringify({
         conversationId: target.id, message: text.trim(),
+        ...(offerPrompts ? { quickReplies: prompts.map(({ title, payload }) => ({ title, payload })) } : {}),
         ...(support ? { messagingType: "MESSAGE_TAG", messageTag: "HUMAN_AGENT" } : {}),
       }),
     });
