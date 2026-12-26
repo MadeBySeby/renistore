@@ -53,7 +53,7 @@ export async function reviewAction(input: unknown) {
     return fail(400, "Check this chat.");
   const chat = await socialThread(ref, handle);
   const last = chat?.messages.at(-1);
-  if (!chat || !last || (last.out && !last.failed) || revision !== chat.revision)
+  if (!chat || !last || (last.out && !last.failed && !pendingTurn(chat.messages).length) || revision !== chat.revision)
     return fail(409, "New activity. Review the latest message.");
   const saved = await updateReview(ref, (old) => {
     if (old && old.at > last.at) return old;

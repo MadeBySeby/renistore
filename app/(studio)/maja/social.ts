@@ -42,6 +42,7 @@ type Message = Pick<Conversation, "accountId" | "platform"> & {
   attachments?: Attachment[];
   isDeleted?: boolean;
   deliveryStatus?: string;
+  sentVia?: string;
 };
 type List<T> = {
   data: T[];
@@ -138,6 +139,7 @@ async function history(target: Target) {
   const page = await threadMessages(target);
   const messages = page.messages.map(m => ({
     out: m.direction === "outgoing", text: m.message || "", at: stamp(m.createdAt),
+    viaApi: m.sentVia === "api",
     failed:m.direction === "outgoing" && m.deliveryStatus === "failed",
     attachment: !!m.attachments?.length, key: messageKey(m),
     photos: m.attachments?.flatMap((file,i) => isPhoto(file) ? [i] : []) ?? [],

@@ -1,3 +1,5 @@
+import { prompts, replies } from "./replies";
+
 // Shared by the webhook and inbox. No profile information goes into a review.
 export type Reason = "unclear" | "photo" | "order" | "support" | "human" | "failed" | "gpt" | "unavailable";
 export type Topic = Reason | "price" | "delivery" | "ordering" | "question" | "greeting";
@@ -33,17 +35,47 @@ type Line = {
   attachment: boolean;
   photos?: number[];
   failed?: boolean;
+  viaApi?: boolean;
 };
 
 // Mark done closes a turn even when the operator has no reply to send.
 export const boundary = (review?: Review) => (review?.done ? review.key : review?.after);
 export function pendingTurn(messages: Line[], after?: string) {
-  let i = messages.length;
-  while (i && (!messages[i - 1].out || messages[i - 1].failed)) {
-    if (i < messages.length && messages[i - 1].key === after) break;
-    i--;
+  // An API answer to a button resolves only that question. Keep earlier
+  // requests (including photos) open until a human answers or marks them done.
+  // Pair by topic, not adjacency, since two taps can arrive back to back.
+  const pending: Line[] = [];
+  const paired = new Set<number>();
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const line = messages[i];
+    if (i < messages.length - 1 && line.key === after) break;
+    if (paired.has(i)) continue;
+    if (!line.out || line.failed) {
+      pending.push(line);
+      continue;
+    }
+    const prompt = line.viaApi && !line.attachment && prompts.find(p => replies.ka[p.topic] === line.text);
+    if (!prompt) break;
+    let match = -1;
+    for (let j = i - 1; j >= 0; j--) {
+      const q = messages[j];
+      if (q.key === after || line.at - q.at > 150000 || q.attachment || q.failed) break;
+      if (q.out) {
+        if (!q.viaApi || !prompts.some(p => replies.ka[p.topic] === q.text)) break;
+        continue;
+      }
+      if (!paired.has(j) && (q.text === prompt.title || q.text === prompt.payload)) {
+        match = j;
+        break;
+      }
+      if (!prompts.some(p => q.text === p.title || q.text === p.payload)) break;
+    }
+    if (match < 0) break;
+    paired.add(match);
   }
-  return messages.slice(i);
+  if (paired.size && pending.length === 1 && !pending[0].failed && !pending[0].attachment &&
+      classify(pending) === "greeting" && paired.has(messages.indexOf(pending[0]) + 1)) return [];
+  return pending.reverse();
 }
 export function classify(turn: Line[]): Topic {
   if (turn.some((x) => x.failed)) return "failed";

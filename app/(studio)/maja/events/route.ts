@@ -92,21 +92,32 @@ export async function POST(req: Request) {
     const thread = await verifiedTarget(m.platform, m.accountId, m.conversationId);
     if (!thread || thread.chat.mode !== "standard") return ack();
     const { messages } = thread.chat;
-    const last = messages.at(-1);
     const key = createHash("sha256").update(m.id).digest("hex").slice(0,32);
-    if (!last || last.key !== key || last.out || Math.abs(Date.now() - last.at) > 610000) return ack();
+    const index = messages.findIndex(line => line.key === key);
+    const last = messages[index];
+    if (!last || last.out || Math.abs(Date.now() - last.at) > 610000) return ack();
+    // Two different buttons may arrive before either webhook runs. A newer
+    // free-form message, media, or operator reply always cancels a stale action.
+    const newer = messages.slice(index + 1);
+    if (newer.length && (!prompt || !answer || newer.some(line =>
+      line.attachment || line.failed || !prompts.some(other => other !== prompt &&
+        (line.out ? line.viaApi && line.text === replies.ka[other.topic]
+          : line.text === other.title || line.text === other.payload))))) return ack();
     const ref = reference(thread.target);
     const review = (await reviews())[ref];
-    if (review?.done && review.key === last.key) return ack();
+    if (review?.done && (review.key === last.key || newer.some(line => line.key === review.key))) return ack();
     const turn = pendingTurn(messages, boundary(review));
-    if (!answer || age > 120000 || last.attachment || (prompt ? !matchesTap(last.text) : last.text !== text)) {
+    if (!answer || Date.now() - last.at > 120000 || age > 120000 || last.attachment || (prompt ? !matchesTap(last.text) : last.text !== text)) {
+      if (newer.length) return ack();
       const reason = flagFor(classify(turn));
       if (reason) await handoff(ref, thread.chat, reason);
       return ack();
     }
     const prev = turn.at(-2);
     const followsHello = prev && (isHello(prev.text) || /^(სალამი|hi|hello|salami)$/.test(clean(prev.text)));
-    if (prev && (prev.failed || prev.attachment || !followsHello || turn.length > 2)) {
+    // A verified button is an independent choice. Only free-form text
+    // needs the unanswered-turn guard. Never broaden a typed keyword match.
+    if (!prompt && prev && (prev.failed || prev.attachment || !followsHello || turn.length > 2)) {
       await handoff(ref, thread.chat, flagFor(classify(turn)) ?? "unclear");
       return ack();
     }
@@ -115,7 +126,7 @@ export async function POST(req: Request) {
     const welcome = answer === greeting;
     if (welcome && (thread.chat.more || messages.some(x => x.out &&
         (x.text === greeting || last.at - x.at < 15 * 60000)))) return ack();
-    if (!welcome && messages.some(x => x.out && x.text === answer && last.at - x.at < 15 * 60000)) return ack();
+    if (!welcome && !prompt && messages.some(x => x.out && x.text === answer && last.at - x.at < 15 * 60000)) return ack();
     const scope = welcome ? ["greeting", m.accountId, m.conversationId] : [m.accountId, m.conversationId, m.id];
     const token = createHash("sha256").update(JSON.stringify(scope)).digest("hex");
     if (await reserveFaq(token) < 0) return ack();
