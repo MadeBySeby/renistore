@@ -31,12 +31,25 @@ function faq(text: string) {
 
 // Zernio can place tap metadata on either the message or its event.
 // Unknown and conflicting button IDs belong to a different workflow.
-type TapMeta = { postbackPayload?: unknown; quickReplyPayload?: unknown; postback?: unknown; quickReply?: unknown };
-function getPrompt(...sources: (TapMeta | undefined)[]) {
-  const ids = sources.flatMap(meta => [meta?.postbackPayload, meta?.quickReplyPayload])
-    .filter(id => id != null);
-  if (!ids.length) return sources.some(meta => meta?.postback || meta?.quickReply) ? null : undefined;
-  return prompts.find(p => ids.every(id => id === p.payload)) ?? null;
+type TapMeta = {
+  postbackPayload?: unknown; quickReplyPayload?: unknown; postbackTitle?: unknown;
+  postback?: { payload?: unknown; title?: unknown }; quickReply?: { payload?: unknown };
+};
+function getPrompt(text: string, ...sources: (TapMeta | undefined)[]) {
+  const present = (value: unknown) => value != null && value !== "";
+  const ids = sources.flatMap(meta => [
+    meta?.postbackPayload, meta?.quickReplyPayload, meta?.postback?.payload, meta?.quickReply?.payload,
+  ]).filter(present);
+  const titles = sources.flatMap(meta => [meta?.postbackTitle, meta?.postback?.title]).filter(present);
+  if (ids.length || titles.length) {
+    return prompts.find(p => ids.every(id => id === p.payload) && titles.every(t => t === p.title)) ?? null;
+  }
+  // Some Instagram taps carry a title without an ID. Never match a partial title.
+  if (sources.some(meta => meta?.postback || meta?.quickReply ||
+      meta?.postbackPayload === "" || meta?.quickReplyPayload === "")) {
+    return prompts.find(p => p.title === text) ?? null;
+  }
+  return undefined;
 }
 
 function verified(req: Request, body: string) {
@@ -64,9 +77,9 @@ export async function POST(req: Request) {
     if (!m || m.direction !== "incoming" || !m.id || m.isDeleted || m.isEdited ||
         m.storyReply || m.isStoryMention || m.metadata?.isStandby || event.data.metadata?.isStandby ||
         event.data.conversation?.id !== m.conversationId || m.metadata?.standby || event.data.metadata?.standby) return ack();
-    const prompt = getPrompt(m.metadata, event.data.metadata);
-    if (prompt === null) return ack();
     const text = m.message ?? "";
+    const prompt = getPrompt(text, m.metadata, event.data.metadata);
+    if (prompt === null) return ack();
     // A postback may have only a payload. A typed question must still match in full.
     const matchesTap = (value: string) => value === "" || value === prompt?.title || value === prompt?.payload;
     const answer = !m.attachments?.length && typeof text === "string" && text.length <= 110
