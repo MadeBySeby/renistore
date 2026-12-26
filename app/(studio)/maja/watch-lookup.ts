@@ -98,15 +98,32 @@ function fail(status: number, error: string) {
   return { status, body: { error } };
 }
 
+// Keep the whole lookup inside the host's synchronous function deadline.
+async function bounded<T>(work: Promise<T>, ms: number) {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(new Error("Timed out")), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 // No conversation lookup, supplier calls, order actions or automatic replies here.
 export async function watchLookup(value: unknown) {
   if (!watchLookupEnabled())
     return fail(503, "Photo lookup is not configured.");
-  const image = await prepareImage(value);
+  const image = await bounded(prepareImage(value), 3000).catch(() => undefined);
+  if (image === undefined)
+    return fail(503, "Photo processing timed out. No request was sent.");
   if (!image) return fail(400, "Choose a clear watch photo and try again.");
   let remaining: number;
   try {
-    remaining = await reserveLookup();
+    remaining = await bounded(reserveLookup(), 5500);
   } catch {
     return fail(503, "Could not check the daily limit. No request was sent.");
   }
@@ -120,7 +137,7 @@ export async function watchLookup(value: unknown) {
       method: "POST",
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(15000),
       headers: {
         Authorization: "Bearer " + process.env.MAJA_OPENAI_API_KEY,
         "Content-Type": "application/json",
