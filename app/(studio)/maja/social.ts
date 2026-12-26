@@ -1,5 +1,6 @@
 import { createHash, createHmac } from "node:crypto";
 import { equal } from "./meta";
+import { onNetlify } from "./storage";
 
 const base = "https://api.zernio.com/v2/";
 const hour = 3600_000;
@@ -13,7 +14,7 @@ type Target = Pick<Source, "platform"> & { accountId: string; id: string };
 export function socialEnabled() {
   return !!process.env.MAJA_ZERNIO_READ_KEY && accounts().some(a => a.configured);
 }
-function sendingEnabled() {
+export function sendingEnabled() {
   return socialEnabled() && !!process.env.MAJA_ZERNIO_REPLY_KEY &&
     process.env.MAJA_SEND === "on" && process.env.MAJA_META_TEST_ONLY !== "on";
 }
@@ -113,6 +114,9 @@ async function history(target: Target) {
     revision: hash(JSON.stringify([reference(target), messages.at(-1), lastIn])),
   };
 }
+export const draftsEnabled = () => sendingEnabled() && onNetlify() && !!process.env.MAJA_OPENAI_API_KEY;
+export const faqEnabled = () => sendingEnabled() && onNetlify() &&
+  !!process.env.MAJA_ZERNIO_HOOK_SECRET && process.env.MAJA_FAQ === "on";
 export type SocialHistory = Awaited<ReturnType<typeof history>>;
 export async function socialThread(ref: string, handle: string) {
   const target = await resolve(ref, handle);
@@ -150,7 +154,7 @@ export async function socialInbox(focus: string | null) {
     channels: sources.map(({ channel, state }) => ({ channel, state })),
     rows: rows.map(({ ref, handle, channel, name, preview, at }) => ({ ref, handle, channel, name, preview, at })),
     history: selected ? await history(selected.target).catch(() => null) : null,
-    checked: Date.now(), manual: sendingEnabled(),
+    checked: Date.now(), manual: sendingEnabled(), gpt: draftsEnabled(), faq: faqEnabled(),
   };
 }
 export type SocialData = Awaited<ReturnType<typeof socialInbox>>;
@@ -180,17 +184,34 @@ export async function replySocial(input: unknown) {
     return fail(403, "The reply window has closed. Check Business Suite.");
   if (latest.mode === "support" && support !== true)
     return fail(403, "Only a manual response to an unresolved inquiry is available.");
+  return deliver(target, text.trim(), "maja-" + ref + "-" + requestId, latest.mode === "support");
+}
+
+// Signed webhooks still need a configured channel, exact account and live message.
+export async function verifiedTarget(platform: string, accountId: string, id: string) {
+  const source = accounts().find(a => a.platform === platform);
+  if (!source || !safeId(id) || !safeId(accountId) || (await account(source)) !== accountId) return null;
+  const target = { platform: source.platform, accountId, id };
+  return { target, chat: await history(target) };
+}
+export function sendFaq(target: Target, text: string, eventKey: string) {
+  if (!faqEnabled()) throw Error("Disabled");
+  return deliver(target, text, "maja-faq-" + eventKey, false);
+}
+
+async function deliver(target: Target, text: string, idempotencyKey: string, support: boolean) {
+  const fail = (status: number, error: string) => ({ status, body: { error } });
   const unknown = () => fail(502, "Send unconfirmed. Check the chat in Business Suite before retrying.");
   try {
     const response = await fetch(base + "messages", {
       method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(12000),
       headers: {
         Authorization: "Bearer " + process.env.MAJA_ZERNIO_REPLY_KEY,
-        "Content-Type": "application/json", "Idempotency-Key": "maja-" + ref + "-" + requestId,
+        "Content-Type": "application/json", "Idempotency-Key": idempotencyKey,
       },
       body: JSON.stringify({
         conversationId: target.id, message: text.trim(),
-        ...(latest.mode === "support" ? { messagingType: "MESSAGE_TAG", messageTag: "HUMAN_AGENT" } : {}),
+        ...(support ? { messagingType: "MESSAGE_TAG", messageTag: "HUMAN_AGENT" } : {}),
       }),
     });
     if (!response.ok) {

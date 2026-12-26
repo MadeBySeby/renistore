@@ -927,3 +927,7 @@ summary {
   .social header { gap: 5px; padding: 0 10px; }
   .social header .mode { font-size: 11px; }
 }
+
+.social .compose .gpt-line { margin: 0 0 8px; gap: 10px; align-items: center; flex-wrap: wrap; }
+.social .gpt-line button { flex-shrink: 0; background: #d8edf4; color: #102638; display: inline-flex; gap: 6px; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 9px; font-size: 13px; font-weight: 650; }
+.social .gpt-line small { flex: 1 0 132px; line-height: 1.35; font-size: 11px; }

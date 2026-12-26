@@ -1,0 +1,78 @@
+import { createHash, createHmac } from "node:crypto";
+import { equal } from "../meta";
+import { faqEnabled, sendFaq, verifiedTarget } from "../social";
+import { reserveFaq } from "../storage";
+
+export const runtime = "nodejs";
+const delivery = "შეკვეთის დადასტურებიდან საათი დაახლოებით 10–12 დღეში ჩამოვა.";
+const ordering = "მოგვწერე მოდელის დასახელება ან გამოგვიგზავნე ფოტო. ფასსა და ჩამოსვლის ვადას შეგითანხმებთ, შემდეგ კი შეკვეთას აქვე, ჩატში დაადასტურებ.";
+const clean = (s: string) => s.toLowerCase().trim().replace(/[?!.,…？\s]+$/u, "")
+  .replace(/^(?:გამარჯობა|სალამი|gamarjoba|salami|hello|hi)[,.!\s]+/u, "").replace(/\s+/g, " ");
+
+// Match complete general questions only. Never let a keyword inside a price,
+// existing order, complaint, photo, or compound question trigger a send.
+function faq(text: string) {
+  const q = clean(text);
+  if (/^(?:როდის|რამდენ ?ხანში|რა ვადაში|რამდენ დღეში) (?:ჩამოვა|ჩამოდის|ჩამომივა)(?: საათი)?$|^(?:საათი )?(?:რამდენ ?ხანში|როდის) (?:ჩამოვა|ჩამოდის|ჩამომივა)$|^(?:ჩამოსვლის ვადა|რა დრო სჭირდება ჩამოსვლას|რამდენი დღე სჭირდება ჩამოსვლას|მიწოდების ვადა)$/.test(q) ||
+      /^(?:rodis|ramden ?xanshi|ramden dgeshi|ra vadashi) (?:chamova|chamodis|chamomiva)(?: saati)?$/.test(q)) return delivery;
+  if (/^როგორ (?:შევუკვეთო|შეგიკვეთოთ|შევუკვეთო თქვენთან|შევუკვეთოთ|შეიძლება შეკვეთა|ხდება შეკვეთა|ხდება შეკვეთის გაფორმება|გავაფორმო შეკვეთა|შევძლებ შეკვეთას)(?: საათი)?$|^შეკვეთის წესი$/.test(q) ||
+      /^rogor (?:shevukveto|shegikvetot|xdeba shekveta|shevukveto saati)$/.test(q)) return ordering;
+  if (/^(?:how long does (?:shipping|delivery) take|when will (?:the watch|it) arrive|delivery time)$/.test(q))
+    return "Estimated arrival is 10–12 days after order confirmation.";
+  if (/^how (?:can|do) i (?:order|place an order)(?: a watch)?$/.test(q))
+    return "Send us the watch model or a photo. We’ll check the price and estimated arrival, then you can confirm your order here in chat.";
+}
+
+function verified(req: Request, body: string) {
+  const secret = process.env.MAJA_ZERNIO_HOOK_SECRET;
+  const id = req.headers.get("webhook-id");
+  const ts = req.headers.get("webhook-timestamp") || "";
+  const signatures = req.headers.get("webhook-signature");
+  if (!secret?.startsWith("whsec_") || !id || !signatures || !/^\d+$/.test(ts) ||
+      Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
+  const key = Buffer.from(secret.slice(6), "base64");
+  if (key.length !== 32) return false;
+  const mac = createHmac("sha256", key).update(id + "." + ts + "." + body).digest("base64");
+  return signatures.split(/\s+/).some(s => equal(s, "v1," + mac));
+}
+const ack = () => new Response(null, { status: 204 });
+export async function POST(req: Request) {
+  if (Number(req.headers.get("content-length")) > 256000) return new Response(null, {status:413});
+  const raw = await req.text();
+  if (raw.length > 256000 || !verified(req, raw)) return new Response(null, { status: 403 });
+  try {
+    const event = JSON.parse(raw);
+    if (event.id !== req.headers.get("webhook-id") || event.apiVersion !== 2) return new Response(null, {status:400});
+    if (event.test || event.type !== "message.received" || !faqEnabled()) return ack();
+    const m = event.data?.object;
+    if (!m || m.direction !== "incoming" || !m.id || m.isDeleted || m.isEdited || m.attachments?.length ||
+        m.storyReply || m.isStoryMention || m.metadata?.isStandby || event.data.metadata?.isStandby || typeof m.message !== "string" || m.message.length > 110 ||
+        event.data.conversation?.id !== m.conversationId || m.metadata?.standby || event.data.metadata?.standby) return ack();
+    // Instagram handles its own native suggested-question taps.
+    if (m.platform === "instagram" && (event.data.metadata?.postback || event.data.metadata?.quickReply ||
+        m.metadata?.postback || m.metadata?.quickReply)) return ack();
+    const answer = faq(m.message);
+    const age = Date.now() - Date.parse(m.createdAt);
+    if (!answer || !Number.isFinite(age) || age < -10000 || age > 120000) return ack();
+    // Let consecutive messages, edits or another operator's response reach the thread.
+    if (age < 1200) await new Promise(r => setTimeout(r, 1200));
+    const thread = await verifiedTarget(m.platform, m.accountId, m.conversationId);
+    if (!thread || thread.chat.mode !== "standard") return ack();
+    const { messages } = thread.chat;
+    const last = messages.at(-1);
+    const key = createHash("sha256").update(m.id).digest("hex").slice(0,32);
+    if (!last || last.key !== key || last.out || last.attachment || last.text !== m.message ||
+        Math.abs(Date.now() - last.at) > 130000) return ack();
+    const prev = messages.at(-2);
+    if (prev && !prev.out && last.at - prev.at < 120000 &&
+        (prev.attachment || !/^(გამარჯობა|სალამი|hi|hello|gamarjoba|salami)$/.test(clean(prev.text)))) return ack();
+    if (messages.some(x => x.out && x.text === answer && last.at - x.at < 15 * 60000)) return ack();
+    const token = createHash("sha256").update(JSON.stringify([m.accountId,m.conversationId,m.id])).digest("hex");
+    if (await reserveFaq(token) < 0) return ack();
+    const result = await sendFaq(thread.target, answer, token);
+    if (result.status !== 200) console.warn("Maja FAQ needs manual review", result.status);
+    return ack();
+  } catch {
+    return new Response(null, {status:503});
+  }
+}

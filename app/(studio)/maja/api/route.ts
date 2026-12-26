@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { syncInstagram } from "../instagram";
 import { replySocial, socialEnabled, socialInbox, socialThread } from "../social";
+import { draftReply } from "../draft";
 import { equal } from "../meta";
 import { watchLookup, watchLookupEnabled } from "../watch-lookup";
 import { dailyLookupLimit } from "../storage";
@@ -103,6 +104,10 @@ export async function POST(req: NextRequest) {
       return res;
     }
     if (!authorized(req)) return json({}, 401);
+    if (b.socialDraft !== undefined) {
+      const result = await draftReply(b.socialDraft);
+      return json(result.body, result.status);
+    }
     if (b.socialReply !== undefined) {
       const answer = await replySocial(b.socialReply);
       return json(answer.body, answer.status);

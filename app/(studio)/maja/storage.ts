@@ -68,12 +68,23 @@ export async function readImage(id: string) {
 // A single counter shared by all operators and function instances, without photos or IDs.
 // Reserve each attempt before calling OpenAI, even when the provider later times out.
 export const dailyLookupLimit = 20;
-export async function reserveLookup() {
+export const reserveLookup = () => reserve("watch-lookups/current", dailyLookupLimit);
+export const reserveDraft = () => reserve("chat-drafts/current", 50);
+// Keep only today's opaque deduplication keys. Never store message text in this ledger.
+export const reserveFaq = (key: string) => reserve("faq-sends/current", 150, key);
+// Serialize local contenders (including concurrent first writes). Across instances
+// the conditional blob write and Zernio's stable Idempotency-Key remain in effect.
+const writing = new Map<string, Promise<void>>();
+function reserve(name: string, limit: number, eventKey?: string) {
+  const attempt = (writing.get(name) ?? Promise.resolve()).then(() => increment(name, limit, eventKey));
+  writing.set(name, attempt.then(() => {}, () => {}));
+  return attempt;
+}
+async function increment(name: string, limit: number, eventKey?: string) {
   const target = store();
   const day = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Tbilisi",
   }).format(new Date());
-  const name = "watch-lookups/current";
   for (let i = 0; i < 4; i++) {
     const prior = await target.getWithMetadata(name, { type: "text" });
     const usage = prior && JSON.parse(prior.data);
@@ -82,13 +93,15 @@ export async function reserveLookup() {
     const count = usage?.day === day ? usage.count : 0;
     if (!Number.isSafeInteger(count) || count < 0)
       throw new Error("Invalid count");
-    if (count >= dailyLookupLimit) return -1;
+    if (count >= limit) return -1;
+    const seen: string[] = usage?.day === day ? usage.seen ?? [] : [];
+    if (eventKey && seen.includes(eventKey)) return -1;
     const write = await target.set(
       name,
-      JSON.stringify({ day, count: count + 1 }),
+      JSON.stringify({ day, count: count + 1, seen: eventKey ? [...seen, eventKey] : undefined }),
       prior ? { onlyIfMatch: prior.etag } : { onlyIfNew: true },
     );
-    if (write.modified) return dailyLookupLimit - count - 1;
+    if (write.modified) return limit - count - 1;
   }
   throw new Error("Busy");
 }

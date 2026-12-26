@@ -175,7 +175,7 @@ export function settings() {
   const facebook = !!(env.MAJA_FB_PAGE && env.MAJA_FB_TOKEN && env.MAJA_FB_SECRET);
   return {
     testOnly,
-    auto: !testOnly && env.MAJA_AUTO_REPLY === "on",
+    auto: !testOnly && env.MAJA_AUTO_REPLY === "on" && env.MAJA_FAQ !== "on",
     send: !testOnly && env.MAJA_SEND === "on",
     email:
       env.MAJA_ALERT_FORM === "on" ||

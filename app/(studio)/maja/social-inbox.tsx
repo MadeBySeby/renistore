@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { FiArrowLeft, FiExternalLink, FiRefreshCw, FiSend } from "react-icons/fi";
+import { FiArrowLeft, FiExternalLink, FiRefreshCw, FiSend, FiZap } from "react-icons/fi";
 import { FaFacebookMessenger, FaInstagram } from "react-icons/fa";
 import type { SocialData, SocialHistory } from "./social";
 
@@ -12,7 +12,7 @@ const states: Record<string, string> = {
   ok: "Connected", unlinked: "Not linked", error: "Check connection", recent: "Latest 30",
 };
 type Row = SocialData["rows"][number];
-type Draft = { text: string; requestId: string; support?: boolean; note?: string; busy?: boolean };
+type Draft = { text: string; requestId: string; support?: boolean; note?: string; busy?: boolean; generating?: boolean; basedOn?: string };
 type Loaded = { history?: SocialHistory; error?: boolean; checked: number };
 const empty: Draft = { text: "", requestId: "" };
 const endpoint = "/maja/api?social=";
@@ -122,8 +122,37 @@ export function SocialInbox({ logo, suite, initial }: {
   }
   const needsSupport = history?.mode === "support";
   const editable = !!(data.manual && history && ["standard", "support"].includes(history.mode));
-  const canSend = editable && !draft.busy && !entry?.error && !!draft.text.trim() &&
+  const stale = !!draft.basedOn && draft.basedOn !== history?.revision;
+  const canDraft = data.gpt && history?.mode === "standard" && history.messages.at(-1)?.out === false;
+  const canSend = !stale && !draft.generating && editable && !draft.busy && !entry?.error && !!draft.text.trim() &&
     (!needsSupport || !!draft.support);
+  async function suggest() {
+    if (!selected || !canDraft || !history || draft.text || pending.current.has(focus)) return;
+    const ref = selected.ref;
+    const revision = history.revision;
+    pending.current.add(ref);
+    update(ref, {generating: true, note: ""});
+    try {
+      const res = await fetch("/maja/api", {
+        method: "POST", cache: "no-store", redirect: "error",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({socialDraft:{ref, handle:selected.handle, revision}}),
+      });
+      const result = await res.json();
+      if (!res.ok || !result.text) {
+        update(ref, {note:result.error || "No draft available."});
+        if (res.status === 409) void load(selected, true);
+      } else {
+        update(ref, {text:result.text, requestId:crypto.randomUUID(), basedOn:revision,
+          note:"Review before sending · " + result.left + " drafts left today"});
+      }
+    } catch {
+      update(ref, {note:"Draft unavailable. You can still write a reply."});
+    } finally {
+      pending.current.delete(ref);
+      update(ref, {generating:false});
+    }
+  }
   async function send() {
     if (!canSend || !selected || !history || pending.current.has(focus)) return;
     const ref = selected.ref;
@@ -142,7 +171,7 @@ export function SocialInbox({ logo, suite, initial }: {
       if (!res.ok || !answer.accepted) {
         update(ref, {note: answer.error || "Check Business Suite before retrying."});
       } else {
-        update(ref, {...empty, support: false, note: "Reply accepted"});
+        update(ref, {...empty, basedOn:undefined, support: false, note: "Reply accepted"});
       }
     } catch {
       update(ref, {note: "Send unconfirmed. Check Business Suite before retrying."});
@@ -161,7 +190,7 @@ export function SocialInbox({ logo, suite, initial }: {
         {logo}
         <span className="brand">Live messages</span>
         <div className="space" />
-        <span className="mode">{data.manual ? "Manual replies" : "Read only"}</span>
+        <span className="mode">{data.faq ? "2 auto replies" : data.manual ? "Manual replies" : "Read only"}</span>
         <button aria-label="Refresh live messages" disabled={loading} onClick={() => reload(n => n + 1)}>
           <FiRefreshCw />
         </button>
@@ -196,6 +225,7 @@ export function SocialInbox({ logo, suite, initial }: {
             ))}
             {data.rows.length === 0 && <p>No recent conversations available.</p>}
           </div>
+          {data.faq && <small>Automatic replies only for delivery estimates and how to order. Review everything else.</small>}
           <small>Check message requests and media in the original app.</small>
           {link}
         </aside>
@@ -233,16 +263,21 @@ export function SocialInbox({ logo, suite, initial }: {
               {selected && (entry?.error || error) && <small role="alert">Refresh failed. Check Business Suite or refresh the chat.</small>}
               {selected && history && (editable ? (
                 <form key={"reply-" + focus} className="compose" onSubmit={e => { e.preventDefault(); void send(); }}>
+                  {canDraft && !draft.text && <div className="line gpt-line">
+                    <button type="button" disabled={draft.busy || draft.generating || entry?.error || error}
+                      onClick={() => void suggest()}><FiZap />{draft.generating ? "Drafting…" : "Draft with GPT"}</button>
+                    <small>Shares up to 4 recent texts with OpenAI. No photos. You send.</small>
+                  </div>}
                   <textarea aria-label="Write a reply" placeholder="Write a reply…" rows={2} maxLength={1000}
-                    value={draft.text} disabled={draft.busy}
-                    onChange={e => update(focus, {text:e.target.value, requestId:crypto.randomUUID(), note:""})} />
+                    value={draft.text} disabled={draft.busy || draft.generating}
+                    onChange={e => update(focus, {text:e.target.value, requestId:crypto.randomUUID(), note:"", basedOn:undefined})} />
                   {needsSupport && <label className="support-check">
                     <input type="checkbox" checked={!!draft.support} disabled={draft.busy}
                       onChange={e => update(focus, {support:e.target.checked})} />
                     This is a personal reply to an unresolved question, with no promotion.
                   </label>}
                   <div className="line">
-                    <small role="status">{draft.note || (needsSupport ? "Support only · 7 days" : draft.text.length + " / 1000")}</small>
+                    <small role="status">{stale ? "New activity. Review and edit this draft." : draft.note || (needsSupport ? "Support only · 7 days" : draft.text.length + " / 1000")}</small>
                     <button type="submit" className="primary" disabled={!canSend}>
                       <FiSend /> {draft.busy ? "Sending…" : "Send"}
                     </button>
