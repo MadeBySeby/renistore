@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { syncInstagram } from "../instagram";
-import { socialEnabled, socialInbox } from "../social";
+import { replySocial, socialEnabled, socialInbox, socialThread } from "../social";
 import { equal } from "../meta";
 import { watchLookup, watchLookupEnabled } from "../watch-lookup";
 import { dailyLookupLimit } from "../storage";
@@ -34,7 +34,13 @@ export async function GET(req: NextRequest) {
   try {
     if (req.nextUrl.searchParams.has("social")) {
       if (!socialEnabled()) return json({ error: "Social inbox disabled" }, 404);
-      return json(await socialInbox(req.nextUrl.searchParams.get("social")));
+      const ref = req.nextUrl.searchParams.get("social");
+      const handle = req.headers.get("x-maja-thread");
+      if (ref && handle) {
+        const history = await socialThread(ref, handle);
+        return history ? json({ history }) : json({ error: "Refresh the chat list" }, 409);
+      }
+      return json(await socialInbox(ref));
     }
     const p = req.nextUrl.searchParams.get("photo");
     if (p) {
@@ -45,8 +51,11 @@ export async function GET(req: NextRequest) {
           })
         : json({}, 404);
     }
+    const focus = req.nextUrl.searchParams.get("focus");
+    const live = focus === "social" && socialEnabled();
     return json({
-      rows: await list(req.nextUrl.searchParams.get("focus")),
+      rows: live ? [] : await list(focus),
+      socialPage: live ? await socialInbox(null) : undefined,
       settings: {
         ...settings(),
         social: socialEnabled(),
@@ -94,6 +103,10 @@ export async function POST(req: NextRequest) {
       return res;
     }
     if (!authorized(req)) return json({}, 401);
+    if (b.socialReply !== undefined) {
+      const answer = await replySocial(b.socialReply);
+      return json(answer.body, answer.status);
+    }
     if (b.watchPhoto !== undefined) {
       const answer = await watchLookup(b.watchPhoto);
       return json(answer.body, answer.status);

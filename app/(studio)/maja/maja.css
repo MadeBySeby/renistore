@@ -911,3 +911,19 @@ summary {
 .social .chat { flex: 1; overflow: hidden; padding-bottom: 18px; }
 .social .history { max-height: none; }
 .social .rail > a, .social .chat > a { padding: 9px; }
+.social .compose { flex: none; }
+.social .compose .primary { flex-shrink: 0; }
+.social .compose textarea { min-height: 48px; max-height: 24dvh; margin-bottom: 6px; }
+.social .support-check { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 10px; font-size: 13px; }
+.social .support-check input { flex: none; width: 16px; height: 16px; margin: 1px 0; }
+.social .top { min-width: 0; }
+.social .top a { font-size: 13px; flex-shrink: 0; }
+.social .top > div { min-width: 0; }
+.social .top h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.social .chat { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+.social .history { min-height: 0; }
+@media (max-width: 380px) {
+  .social .top { gap: 5px; }
+  .social header { gap: 5px; padding: 0 10px; }
+  .social header .mode { font-size: 11px; }
+}

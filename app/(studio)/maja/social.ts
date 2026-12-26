@@ -1,31 +1,24 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
+import { equal } from "./meta";
 
+const base = "https://api.zernio.com/v2/";
+const hour = 3600_000;
 const accounts = () => [
   { channel: "Instagram", platform: "instagram", configured: process.env.MAJA_ZERNIO_IG },
   { channel: "Messenger", platform: "facebook", configured: process.env.MAJA_FB_PAGE },
 ] as const;
+type Source = ReturnType<typeof accounts>[number];
+type Target = Pick<Source, "platform"> & { accountId: string; id: string };
 
 export function socialEnabled() {
   return !!process.env.MAJA_ZERNIO_READ_KEY && accounts().some(a => a.configured);
 }
-
-type Page = {
-  id: string;
-  platformUserId: string;
-  platform: string;
-  status: string;
-};
-
-// The read key belongs only to Maja. Never choose a Page by display name.
-async function resolvePage(pageId: string) {
-  if (!/^\d+$/.test(pageId)) throw Error("Invalid Page");
-  const page = await read<Page>("accounts?platform=facebook&limit=100");
-  const matches = page.data.filter(a => a.platform === "facebook" &&
-    a.platformUserId === pageId && a.status === "connected");
-  if (matches.length > 1 || page.pagination?.hasMore) throw Error("Ambiguous Page");
-  return matches[0]?.id;
+function sendingEnabled() {
+  return socialEnabled() && !!process.env.MAJA_ZERNIO_REPLY_KEY &&
+    process.env.MAJA_SEND === "on" && process.env.MAJA_META_TEST_ONLY !== "on";
 }
 
+type Page = { id: string; platformUserId: string; platform: string; status: string };
 type Conversation = {
   accountId: string;
   platform: string;
@@ -35,6 +28,7 @@ type Conversation = {
   updatedTime: string;
 };
 type Message = Pick<Conversation, "accountId" | "platform"> & {
+  id: string;
   conversationId: string;
   direction: "incoming" | "outgoing";
   message: string | null;
@@ -49,7 +43,7 @@ type List<T> = {
   pagination?: { hasMore: boolean };
 };
 async function read<T>(path: string) {
-  const response = await fetch("https://api.zernio.com/v2/" + path, {
+  const response = await fetch(base + path, {
     method: "GET",
     headers: { Authorization: "Bearer " + process.env.MAJA_ZERNIO_READ_KEY },
     signal: AbortSignal.timeout(7500), cache: "no-store", redirect: "error",
@@ -60,26 +54,85 @@ async function read<T>(path: string) {
   return page;
 }
 const stamp = (s?: string) => Date.parse(s ?? "") || 0;
+const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 32);
+const reference = (t: Target) => hash(t.accountId + "/" + t.id);
+const safeId = (id: unknown): id is string => typeof id === "string" && /^[\w-]{1,128}$/.test(id);
 
-// This path never ingests tickets, sends replies or marks stored conversations read.
+// Only the exact Page ID from the existing Meta setup may provide Messenger inboxes.
+async function account({ configured, platform }: Source) {
+  if (platform === "instagram" || !configured) return configured;
+  if (!/^\d+$/.test(configured)) throw Error("Invalid Page");
+  const page = await read<Page>("accounts?platform=facebook&limit=100");
+  const matches = page.data.filter(a => a.platform === platform &&
+    a.platformUserId === configured && a.status === "connected");
+  if (matches.length > 1 || page.pagination?.hasMore) throw Error("Ambiguous Page");
+  return matches[0]?.id;
+}
+
+// A short-lived signed selection skips listing both inboxes on every chat open.
+// The authenticated route checks the session separately. No customer text in the handle.
+function sign(body: string) {
+  return createHmac("sha256", process.env.MAJA_ZERNIO_READ_KEY!)
+    .update("maja-social-v1/" + body).digest("base64url");
+}
+function issue(target: Target) {
+  const body = Buffer.from(JSON.stringify({ ...target, until: Date.now() + 15 * 60_000 })).toString("base64url");
+  return body + "." + sign(body);
+}
+async function resolve(ref: string, handle: string): Promise<Target | null> {
+  if (!socialEnabled() || typeof handle !== "string" || handle.length > 800) return null;
+  const [body, signature, extra] = handle.split(".");
+  if (!body || !signature || extra !== undefined || !equal(sign(body), signature)) return null;
+  const t = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+  const source = accounts().find(a => a.platform === t.platform);
+  if (!source || !safeId(t.id) || !safeId(t.accountId) || !(t.until > Date.now()) ||
+      ref !== reference(t) || (await account(source)) !== t.accountId) return null;
+  return t;
+}
+
+async function history(target: Target) {
+  const page = await read<Message>("conversations/" + target.id + "/messages?limit=40&sort=sent-desc");
+  const messages = page.data.filter(m =>
+    m.accountId === target.accountId && m.platform === target.platform &&
+    m.conversationId === target.id && !m.isDeleted && m.deliveryStatus !== "deleted" &&
+    ["incoming", "outgoing"].includes(m.direction)
+  ).map(m => ({
+    out: m.direction === "outgoing", text: m.message || "", at: stamp(m.createdAt),
+    attachment: !!m.attachments?.length, key: hash(m.id || JSON.stringify([m.createdAt, m.message])),
+  })).reverse();
+  const lastIn = messages.reduce((n, m) => m.out ? n : Math.max(n, m.at), 0);
+  const age = Date.now() - lastIn;
+  const mode = !sendingEnabled() ? "disabled" : age < 0 || age >= 168 * hour ? "closed"
+    : age >= 24 * hour ? "support" : "standard";
+  return {
+    messages, more: !!page.pagination?.hasMore, mode,
+    revision: hash(JSON.stringify([reference(target), messages.at(-1), lastIn])),
+  };
+}
+export type SocialHistory = Awaited<ReturnType<typeof history>>;
+export async function socialThread(ref: string, handle: string) {
+  const target = await resolve(ref, handle);
+  return target ? history(target) : null;
+}
+
 export async function socialInbox(focus: string | null) {
   if (!socialEnabled()) throw Error("Unavailable");
-  const sources = await Promise.all(accounts().map(async ({ configured, platform, channel }) => {
+  const sources = await Promise.all(accounts().map(async source => {
+    const { channel, platform } = source;
     try {
-      const accountId = platform === "facebook" && configured ? await resolvePage(configured) : configured;
+      const accountId = await account(source);
       if (!accountId) return { channel, state: "unlinked", threads: [] };
-      const belongs = (r: Message | Conversation) =>
-        r.accountId === accountId && r.platform === platform;
       const page = await read<Conversation>("conversations?" + new URLSearchParams({
         accountId, platform, folder: "inbox", limit: "30", sort: "last-message-desc",
       }));
       if (page.meta?.accountsFailed || page.meta?.accountsQueried === 0) throw Error("Unavailable");
-      const threads = page.data.filter(belongs).flatMap(t => {
-        if (!t.id || !/^[\w-]{1,128}$/.test(t.id)) return [];
-        const ref = createHash("sha256").update(accountId + "/" + t.id).digest("hex").slice(0, 32);
+      const threads = page.data.flatMap(t => {
+        if (t.accountId !== accountId || t.platform !== platform || !safeId(t.id)) return [];
+        const target = { accountId, platform, id: t.id };
         return [{
-          id: t.id, belongs, ref, channel, name: t.participantName || channel,
-          preview: t.lastMessage?.slice(0, 180) || "", at: stamp(t.updatedTime),
+          target, ref: reference(target), handle: issue(target), channel,
+          name: t.participantName || channel, preview: t.lastMessage?.slice(0, 180) || "",
+          at: stamp(t.updatedTime),
         }];
       });
       return { channel, state: page.pagination?.hasMore ? "recent" : "ok", threads };
@@ -88,28 +141,64 @@ export async function socialInbox(focus: string | null) {
     }
   }));
   const rows = sources.flatMap(s => s.threads).sort((a, b) => b.at - a.at);
-  // Resolve the requested thread from the approved accounts' current list only.
   const selected = rows.find(t => t.ref === focus);
-  let history = null;
-  if (selected) {
-    try {
-      const page = await read<Message>("conversations/" + selected.id + "/messages?limit=40&sort=sent-desc");
-      const messages = page.data.filter(m =>
-        selected.belongs(m) && m.conversationId === selected.id && !m.isDeleted &&
-        m.deliveryStatus !== "deleted" && ["incoming", "outgoing"].includes(m.direction)
-      ).map(m => ({
-        out: m.direction === "outgoing", text: m.message || "", at: stamp(m.createdAt),
-        attachment: !!m.attachments?.length,
-      })).reverse();
-      history = { messages, more: !!page.pagination?.hasMore };
-    } catch {
-      // Keep the list and surface the unavailable history separately.
-    }
-  }
   return {
     channels: sources.map(({ channel, state }) => ({ channel, state })),
-    rows: rows.map(({ ref, channel, name, preview, at }) => ({ ref, channel, name, preview, at })),
-    history, checked: Date.now(),
+    rows: rows.map(({ ref, handle, channel, name, preview, at }) => ({ ref, handle, channel, name, preview, at })),
+    history: selected ? await history(selected.target).catch(() => null) : null,
+    checked: Date.now(), manual: sendingEnabled(),
   };
 }
 export type SocialData = Awaited<ReturnType<typeof socialInbox>>;
+
+// One explicit operator action, one fixed existing thread. Never send on a timer or GET.
+export async function replySocial(input: unknown) {
+  const fail = (status: number, error: string) => ({ status, body: { error } });
+  if (!sendingEnabled()) return fail(403, "Manual replies are disabled.");
+  if (!input || typeof input !== "object") return fail(400, "Invalid reply.");
+  const { ref, handle, revision, text, requestId, support } = input as Record<string, unknown>;
+  if (typeof ref !== "string" || typeof handle !== "string" ||
+      typeof revision !== "string" || typeof text !== "string" || !text.trim() ||
+      text.trim().length > 1000 || typeof requestId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))
+    return fail(400, "Check your reply and refresh the conversation.");
+  let target, latest;
+  try {
+    target = await resolve(ref, handle);
+    if (!target) return fail(409, "Refresh this conversation before sending.");
+    latest = await history(target);
+  } catch {
+    return fail(503, "Could not check this chat. No reply sent.");
+  }
+  if (latest.revision !== revision)
+    return fail(409, "New activity. Read the latest messages before sending.");
+  if (latest.mode === "closed" || latest.mode === "disabled")
+    return fail(403, "The reply window has closed. Check Business Suite.");
+  if (latest.mode === "support" && support !== true)
+    return fail(403, "Only a manual response to an unresolved inquiry is available.");
+  const unknown = () => fail(502, "Send unconfirmed. Check the chat in Business Suite before retrying.");
+  try {
+    const response = await fetch(base + "messages", {
+      method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(12000),
+      headers: {
+        Authorization: "Bearer " + process.env.MAJA_ZERNIO_REPLY_KEY,
+        "Content-Type": "application/json", "Idempotency-Key": "maja-" + ref + "-" + requestId,
+      },
+      body: JSON.stringify({
+        conversationId: target.id, message: text.trim(),
+        ...(latest.mode === "support" ? { messagingType: "MESSAGE_TAG", messageTag: "HUMAN_AGENT" } : {}),
+      }),
+    });
+    if (!response.ok) {
+      if (response.status === 429) return fail(429, "Too many requests. Wait before trying again.");
+      if (response.status === 409 || response.status >= 500) return unknown();
+      return fail(422, "Reply declined. Check the messaging window and permissions in Business Suite.");
+    }
+    const sent = await response.json();
+    if (sent.conversationId !== target.id || sent.partialFailure) return unknown();
+    const id = sent.messageId || sent.messageIds?.[0];
+    return { status: 200, body: { accepted: true, key: id ? hash(id) : null } };
+  } catch {
+    return unknown();
+  }
+}

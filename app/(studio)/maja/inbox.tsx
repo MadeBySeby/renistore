@@ -23,6 +23,7 @@ import {
 import { FaFacebookMessenger, FaInstagram, FaStore } from "react-icons/fa";
 import { WatchLookup } from "./lookup";
 import { SocialInbox } from "./social-inbox";
+import type { SocialData } from "./social";
 import {
   act,
   available,
@@ -196,7 +197,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
     lookupLimit: 0,
     social: false,
   });
-  const [social, setSocial] = useState(false);
+  const [social, setSocial] = useState<SocialData | null>(null);
   const [lookup, setLookup] = useState<string | null>(null);
   const [active, setActive] = useState(demo ? "dea103" : "");
   const [tab, setTab] = useState<number>(0);
@@ -248,7 +249,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
       setConfig(data.settings);
       setSigned(true);
       if (initial) {
-        setSocial(focus === "social" && !!data.settings.social);
+        setSocial(data.socialPage ?? null);
         if (focus === "watch" && data.settings.lookupLimit) setLookup("");
         const direct =
           focus && data.rows.find((x: Row) => x.ticket.id === focus);
@@ -435,7 +436,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
       </main>
     );
   if (social && config.social && !demo)
-    return <SocialInbox logo={logo()} suite={config.suiteUrl} />;
+    return <SocialInbox logo={logo()} suite={config.suiteUrl} initial={social} />;
   return (
     <div className={"desk " + (detail ? "detail" : "")}>
       <header>
