@@ -1,7 +1,9 @@
 import { createHash, createHmac } from "node:crypto";
 import { equal } from "../meta";
-import { faqEnabled, sendFaq, verifiedTarget } from "../social";
-import { reserveFaq } from "../storage";
+import { handoff } from "../review";
+import { boundary, classify, flagFor, pendingTurn } from "../triage";
+import { faqEnabled, reference, sendFaq, verifiedTarget } from "../social";
+import { reserveFaq, reviews } from "../storage";
 
 export const runtime = "nodejs";
 const delivery = "შეკვეთის დადასტურებიდან საათი დაახლოებით 10–12 დღეში ჩამოვა.";
@@ -45,32 +47,42 @@ export async function POST(req: Request) {
     if (event.id !== req.headers.get("webhook-id") || event.apiVersion !== 2) return new Response(null, {status:400});
     if (event.test || event.type !== "message.received" || !faqEnabled()) return ack();
     const m = event.data?.object;
-    if (!m || m.direction !== "incoming" || !m.id || m.isDeleted || m.isEdited || m.attachments?.length ||
-        m.storyReply || m.isStoryMention || m.metadata?.isStandby || event.data.metadata?.isStandby || typeof m.message !== "string" || m.message.length > 110 ||
+    if (!m || m.direction !== "incoming" || !m.id || m.isDeleted || m.isEdited ||
+        m.storyReply || m.isStoryMention || m.metadata?.isStandby || event.data.metadata?.isStandby ||
         event.data.conversation?.id !== m.conversationId || m.metadata?.standby || event.data.metadata?.standby) return ack();
     // Instagram handles its own native suggested-question taps.
     if (m.platform === "instagram" && (event.data.metadata?.postback || event.data.metadata?.quickReply ||
         m.metadata?.postback || m.metadata?.quickReply)) return ack();
-    const answer = faq(m.message);
+    const answer = !m.attachments?.length && typeof m.message === "string" && m.message.length <= 110 ? faq(m.message) : undefined;
     const age = Date.now() - Date.parse(m.createdAt);
-    if (!answer || !Number.isFinite(age) || age < -10000 || age > 120000) return ack();
+    if (!Number.isFinite(age) || age < -10000 || age > 600000) return ack();
     // Let consecutive messages, edits or another operator's response reach the thread.
-    if (age < 1200) await new Promise(r => setTimeout(r, 1200));
+    if (answer && age < 1200) await new Promise(r => setTimeout(r, 1200));
     const thread = await verifiedTarget(m.platform, m.accountId, m.conversationId);
     if (!thread || thread.chat.mode !== "standard") return ack();
     const { messages } = thread.chat;
     const last = messages.at(-1);
     const key = createHash("sha256").update(m.id).digest("hex").slice(0,32);
-    if (!last || last.key !== key || last.out || last.attachment || last.text !== m.message ||
-        Math.abs(Date.now() - last.at) > 130000) return ack();
-    const prev = messages.at(-2);
-    if (prev && !prev.out && last.at - prev.at < 120000 &&
-        (prev.attachment || !/^(გამარჯობა|სალამი|hi|hello|gamarjoba|salami)$/.test(clean(prev.text)))) return ack();
+    if (!last || last.key !== key || last.out || Math.abs(Date.now() - last.at) > 610000) return ack();
+    const ref = reference(thread.target);
+    const review = (await reviews())[ref];
+    if (review?.done && review.key === last.key) return ack();
+    const turn = pendingTurn(messages, boundary(review));
+    if (!answer || age > 120000 || last.attachment || last.text !== m.message) {
+      const reason = flagFor(classify(turn));
+      if (reason) await handoff(ref, thread.chat, reason);
+      return ack();
+    }
+    const prev = turn.at(-2);
+    if (prev && (prev.failed || prev.attachment || !/^(გამარჯობა|სალამი|hi|hello|gamarjoba|salami)$/.test(clean(prev.text)) || turn.length > 2)) {
+      await handoff(ref, thread.chat, flagFor(classify(turn)) ?? "unclear");
+      return ack();
+    }
     if (messages.some(x => x.out && x.text === answer && last.at - x.at < 15 * 60000)) return ack();
     const token = createHash("sha256").update(JSON.stringify([m.accountId,m.conversationId,m.id])).digest("hex");
     if (await reserveFaq(token) < 0) return ack();
     const result = await sendFaq(thread.target, answer, token);
-    if (result.status !== 200) console.warn("Maja FAQ needs manual review", result.status);
+    if (result.status !== 200) await handoff(ref, thread.chat, "failed");
     return ack();
   } catch {
     return new Response(null, {status:503});

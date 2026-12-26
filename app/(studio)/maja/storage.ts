@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import type { Row } from "./service";
+import type { Review } from "./triage";
 
 const store = () => getStore({ name: "maja-inbox", consistency: "strong" });
 export const onNetlify = () => process.env.MAJA_STORAGE === "netlify";
@@ -104,4 +105,37 @@ async function increment(name: string, limit: number, eventKey?: string) {
     if (write.modified) return limit - count - 1;
   }
   throw new Error("Busy");
+}
+
+type Reviews = Record<string,Review>;
+const reviewName = "social-review-v1";
+async function reviewSnapshot() {
+  const prior = await store().getWithMetadata(reviewName, {type:"text"});
+  const entries = prior ? open<Reviews>(reviewName, prior.data) : {};
+  for (const [id,item] of Object.entries(entries)) {
+    if (item.at < Date.now() - 30 * 86400000) delete entries[id];
+  }
+  return {entries, etag:prior?.etag};
+}
+export async function reviews() {
+  return onNetlify() && configured() ? (await reviewSnapshot()).entries : {} as Reviews;
+}
+// Only hashed thread/message references, timestamps and workflow flags. No message content.
+export function updateReview(ref:string, change:(old?:Review)=>Review|undefined) {
+  const attempt = (writing.get(reviewName) ?? Promise.resolve()).then(async () => {
+    for (let n=0;n<5;n++) {
+      const {entries, etag} = await reviewSnapshot();
+      const old = entries[ref];
+      const next = change(old);
+      if (next === old) return old;
+      if (next) entries[ref] = next;
+      else delete entries[ref];
+      const result = await store().set(reviewName, seal(reviewName,entries),
+        etag ? {onlyIfMatch:etag} : {onlyIfNew:true});
+      if (result.modified) return next;
+    }
+    throw Error("Review updated concurrently");
+  });
+  writing.set(reviewName,attempt.then(()=>{},()=>{}));
+  return attempt;
 }

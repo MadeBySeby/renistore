@@ -1,6 +1,6 @@
 import { createHash, createHmac } from "node:crypto";
 import { equal } from "./meta";
-import { onNetlify } from "./storage";
+import { onNetlify, reviews } from "./storage";
 
 const base = "https://api.zernio.com/v2/";
 const hour = 3600_000;
@@ -56,7 +56,7 @@ async function read<T>(path: string) {
 }
 const stamp = (s?: string) => Date.parse(s ?? "") || 0;
 const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 32);
-const reference = (t: Target) => hash(t.accountId + "/" + t.id);
+export const reference = (t: Target) => hash(t.accountId + "/" + t.id);
 const safeId = (id: unknown): id is string => typeof id === "string" && /^[\w-]{1,128}$/.test(id);
 
 // Only the exact Page ID from the existing Meta setup may provide Messenger inboxes.
@@ -103,6 +103,7 @@ async function history(target: Target) {
     ["incoming", "outgoing"].includes(m.direction)
   ).map(m => ({
     out: m.direction === "outgoing", text: m.message || "", at: stamp(m.createdAt),
+    failed:m.direction === "outgoing" && m.deliveryStatus === "failed",
     attachment: !!m.attachments?.length, key: hash(m.id || JSON.stringify([m.createdAt, m.message])),
   })).reverse();
   const lastIn = messages.reduce((n, m) => m.out ? n : Math.max(n, m.at), 0);
@@ -125,6 +126,7 @@ export async function socialThread(ref: string, handle: string) {
 
 export async function socialInbox(focus: string | null) {
   if (!socialEnabled()) throw Error("Unavailable");
+  const marks = reviews().catch(() => null);
   const sources = await Promise.all(accounts().map(async source => {
     const { channel, platform } = source;
     try {
@@ -148,11 +150,15 @@ export async function socialInbox(focus: string | null) {
       return { channel, state: "error", threads: [] };
     }
   }));
+  const queue = await marks;
   const rows = sources.flatMap(s => s.threads).sort((a, b) => b.at - a.at);
   const selected = rows.find(t => t.ref === focus);
   return {
     channels: sources.map(({ channel, state }) => ({ channel, state })),
-    rows: rows.map(({ ref, handle, channel, name, preview, at }) => ({ ref, handle, channel, name, preview, at })),
+    reviewError: queue === null,
+    rows: rows.map(({ ref, handle, channel, name, preview, at }) => ({
+      ref, handle, channel, name, preview, at, review:queue?.[ref],
+    })),
     history: selected ? await history(selected.target).catch(() => null) : null,
     checked: Date.now(), manual: sendingEnabled(), gpt: draftsEnabled(), faq: faqEnabled(),
   };

@@ -205,6 +205,13 @@ async function notify(r: Row) {
       : kind === "photo"
         ? "Watch photo to check"
         : "Review a conversation";
+  await sendNotice(subject, uid, r.id, r.data.channel);
+  r.notice = null;
+}
+
+export async function sendNotice(subject:string, uid:string, fragment:string, channel:string) {
+  if (!settings().email) throw Error("Email not configured");
+  const url = "https://madebyseby.com/maja#" + fragment;
   if (env.MAJA_ALERT_FORM === "on") {
     const result = await fetch("https://madebyseby.com/maja-activity.html", {
       method: "POST",
@@ -213,12 +220,11 @@ async function notify(r: Row) {
       body: new URLSearchParams({
         "form-name": "maja-team-alerts",
         event: subject,
-        inbox: "https://madebyseby.com/maja#" + r.id,
+        inbox: url,
       }),
     });
     if (![200, 303].includes(result.status))
       throw new Error("Alert not accepted");
-    r.notice = null;
     return;
   }
   const res = await fetch("https://api.resend.com/emails", {
@@ -237,13 +243,10 @@ async function notify(r: Row) {
       text:
         subject +
         " · " +
-        r.data.channel +
-        "\nhttps://madebyseby.com/maja#" +
-        r.id,
+        channel + "\n" + url,
     }),
   });
   if (!res.ok) throw new Error("Delivery failed");
-  r.notice = null;
 }
 async function graph(r: Row, o: Outcome) {
   const ig = r.data.channel === "Instagram";

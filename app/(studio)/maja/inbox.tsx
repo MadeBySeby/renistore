@@ -241,7 +241,8 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
   async function refresh(initial = false) {
     if (demo) return;
     const n = ++refreshId.current;
-    const focus = location.hash.slice(1);
+    const hash = location.hash.slice(1);
+    const focus = !hash || /^social\/[0-9a-f]{32}$/.test(hash) ? "social" : hash;
     try {
       const data = await call("?focus=" + encodeURIComponent(focus));
       if (n !== refreshId.current) return;
@@ -309,7 +310,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
   useEffect(() => {
     if (!signed || demo || !config.igSync) return;
     const check = () => {
-      if (!document.hidden && location.hash !== "#social") void sync();
+      if (!document.hidden && location.hash && !location.hash.startsWith("#social")) void sync();
     };
     check();
     const id = window.setInterval(check, 90000);
@@ -436,7 +437,9 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
       </main>
     );
   if (social && config.social && !demo)
-    return <SocialInbox logo={logo()} suite={config.suiteUrl} initial={social} />;
+    return <SocialInbox logo={logo()} suite={config.suiteUrl} initial={social}
+      direct={/^#social\/([a-f0-9]{32})$/.exec(location.hash)?.[1] || ""}
+      logout={async () => { await call("", {logout:true}); location.reload(); }} />;
   return (
     <div className={"desk " + (detail ? "detail" : "")}>
       <header>
@@ -607,7 +610,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
               </div>
               <p className="note">
                 {config.testOnly && "Meta is in test mode. Live customer messages and sending are off. "}
-                {config.nativeInstagram && "First greetings and delivery keywords use Business Suite. "}
+                {config.nativeInstagram && "Check suggested questions in Business Suite. "}
                 Manual chats are saved here only.
               </p>
               <a

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { syncInstagram } from "../instagram";
 import { replySocial, socialEnabled, socialInbox, socialThread } from "../social";
+import { summarize } from "../triage";
+import { reviewAction } from "../review";
 import { draftReply } from "../draft";
 import { equal } from "../meta";
 import { watchLookup, watchLookupEnabled } from "../watch-lookup";
@@ -39,7 +41,8 @@ export async function GET(req: NextRequest) {
       const handle = req.headers.get("x-maja-thread");
       if (ref && handle) {
         const history = await socialThread(ref, handle);
-        return history ? json({ history }) : json({ error: "Refresh the chat list" }, 409);
+        if (!history) return json({ error: "Refresh the chat list" }, 409);
+        return req.headers.get("x-maja-summary")==="1" ? json({summary:summarize(history.messages,req.headers.get("x-maja-after") || undefined)}) : json({history});
       }
       return json(await socialInbox(ref));
     }
@@ -104,6 +107,10 @@ export async function POST(req: NextRequest) {
       return res;
     }
     if (!authorized(req)) return json({}, 401);
+    if (b.socialReview !== undefined) {
+      const result = await reviewAction(b.socialReview);
+      return json(result.body, result.status);
+    }
     if (b.socialDraft !== undefined) {
       const result = await draftReply(b.socialDraft);
       return json(result.body, result.status);
