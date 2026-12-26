@@ -64,3 +64,28 @@ export async function readImage(id: string) {
   const b = await store().get(name, { type: "text" });
   return b ? open<{ content: string }>(name, b) : null;
 }
+
+// A single counter shared by all operators and function instances, without photos or IDs.
+// Reserve each attempt before calling OpenAI, even when the provider later times out.
+export const dailyLookupLimit = 20;
+export async function reserveLookup() {
+  const target = store();
+  const day = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Tbilisi",
+  }).format(new Date());
+  const name = "watch-lookups/" + day;
+  for (let i = 0; i < 4; i++) {
+    const prior = await target.getWithMetadata(name, { type: "text" });
+    const count = prior ? Number(prior.data) : 0;
+    if (!Number.isSafeInteger(count) || count < 0)
+      throw new Error("Invalid count");
+    if (count >= dailyLookupLimit) return -1;
+    const write = await target.set(
+      name,
+      String(count + 1),
+      prior ? { onlyIfMatch: prior.etag } : { onlyIfNew: true },
+    );
+    if (write.modified) return dailyLookupLimit - count - 1;
+  }
+  throw new Error("Busy");
+}

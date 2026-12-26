@@ -21,6 +21,7 @@ import {
   FiMail,
 } from "react-icons/fi";
 import { FaFacebookMessenger, FaInstagram, FaStore } from "react-icons/fa";
+import { WatchLookup } from "./lookup";
 import {
   act,
   available,
@@ -128,7 +129,9 @@ async function call(path = "", body?: object) {
         }
       : {}),
   });
-  const data = await res.json();
+  const data = await res.json().catch(() => {
+    throw new Error("Server unavailable. Try again later.");
+  });
   if (!res.ok) throw new Error(data.error || "Sign in again");
   return data;
 }
@@ -189,7 +192,9 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
     nativeInstagram: false,
     suiteUrl: "",
     facebook: false,
+    lookupLimit: 0,
   });
+  const [lookup, setLookup] = useState<string | null>(null);
   const [active, setActive] = useState(demo ? "dea103" : "");
   const [tab, setTab] = useState<number>(0);
   const [search, setSearch] = useState("");
@@ -240,6 +245,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
       setConfig(data.settings);
       setSigned(true);
       if (initial) {
+        if (focus === "watch" && data.settings.lookupLimit) setLookup("");
         const direct =
           focus && data.rows.find((x: Row) => x.ticket.id === focus);
         setActive((direct || data.rows[0])?.ticket.id || "");
@@ -503,6 +509,11 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
+          {!demo && !!config.lookupLimit && (
+            <button className="secondary" onClick={() => setLookup("")}>
+              <FiSearch /> Watch lookup
+            </button>
+          )}
           {!demo && config.instagram && (
             <div className="ig-access">
               <a href={config.suiteUrl || "https://business.facebook.com/latest/inbox/all"} target="_blank" rel="noreferrer">
@@ -783,7 +794,13 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                       )}
                     </div>
                   ))}
-                {t.photo && <Photo src={t.photo} flash={flash} />}
+                {t.photo && (
+                  <Photo
+                    src={t.photo}
+                    flash={flash}
+                    lookup={!demo && config.lookupLimit ? setLookup : undefined}
+                  />
+                )}
                 {t.offer && (
                   <div className="panel">
                     <h3>Offer</h3>
@@ -875,6 +892,18 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
           </div>
         )}
       </main>
+      {!demo && lookup !== null && !!config.lookupLimit && (
+        <WatchLookup
+          initial={lookup}
+          limit={config.lookupLimit}
+          run={(watchPhoto) => call("", { watchPhoto })}
+          close={() => {
+            setLookup(null);
+            if (location.hash === "#watch")
+              history.replaceState(history.state, "", location.pathname + location.search);
+          }}
+        />
+      )}
       {modal && (
         <div className="overlay">
           <form
@@ -1091,7 +1120,7 @@ function Composer({ t, locked, onAction, send }: Props & { send: boolean }) {
     </form>
   );
 }
-function Photo({ src, flash }: { src: string; flash: (s: string) => void }) {
+function Photo({ src, flash, lookup }: { src: string; flash: (s: string) => void; lookup?: (url: string) => void }) {
   async function share() {
     try {
       const res = await fetch(src);
@@ -1123,6 +1152,11 @@ function Photo({ src, flash }: { src: string; flash: (s: string) => void }) {
       <button className="pic" aria-label="Share customer photo" onClick={share}>
         <img src={src} alt="Customer watch" />
       </button>
+      {lookup && (
+        <button className="primary" onClick={() => lookup(src)}>
+          <FiSearch /> Identify this watch
+        </button>
+      )}
       <button className="secondary" onClick={share}>
         <FiShare />
         Share to Maja Search

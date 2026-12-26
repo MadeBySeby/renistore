@@ -18,7 +18,7 @@ export default function Privacy() {
         <div><a href="#ka" lang="ka">ქართული</a> · <a href="#en">English</a></div>
       </div>
       <section id="ka" lang="ka">
-        <small>23 დეკემბერი, 2026</small>
+        <small>26 დეკემბერი, 2026</small>
         <h1>კონფიდენციალურობა</h1>
         <p>აქ აღწერილია, როგორ ამუშავებს „მაჯა“ თქვენს ინფორმაციას, როცა საათის შესახებ გვწერთ Facebook-ზე ან Instagram-ზე.</p>
         <h2>რას ვინახავთ და რატომ</h2>
@@ -26,12 +26,15 @@ export default function Privacy() {
         <p>სისტემა ამზადებს პასუხებს გავრცელებულ კითხვებზე. როცა საათის ამოცნობაა საჭირო, ფოტოს გუნდის წევრი ამოწმებს. გთხოვთ, გამოგვიგზავნოთ მხოლოდ საათის ფოტო, პირადი დოკუმენტებისა და საბანკო მონაცემების გარეშე.</p>
         <h2>ვის აქვს წვდომა</h2>
         <p>მიმოწერას Meta-ს სერვისებით ვიღებთ. გუნდის სამუშაო სივრცეში მიმოწერა და ფოტოები დაშიფრულად ინახება Netlify-ზე. ელფოსტით მიღებულ შეტყობინებაში ვუთითებთ მოვლენის ტიპსა და დაცულ ბმულს. საათის მოსაძებნად გუნდის წევრმა შეიძლება შეინახოს ფოტო და გამოიყენოს ის Pinduoduo-ს სურათით ძიების ფუნქციაში.</p>
+        <h2>საათის ამოცნობა ფოტოთი</h2>
+        <p>გუნდის წევრს შეუძლია საათის ფოტო მოდელისა და საძიებო სიტყვების დასადგენად OpenAI-ს გადასცეს. ვაგზავნით მხოლოდ შერჩეულ ფოტოს, ფაილის მეტამონაცემების გარეშე. ფოტოზე ხილული ტექსტიც ჩანს, ამიტომ გთხოვთ კადრში მხოლოდ საათი მოაქციოთ. მიმოწერას და ანგარიშის მონაცემებს ცალკე არ ვაგზავნით. შედეგს გუნდის წევრი ამოწმებს.</p>
+        <p>პასუხის შენახვა API-ში გამორთულია. <a href="https://developers.openai.com/api/docs/guides/your-data">OpenAI-ის წესების</a> მიხედვით, უსაფრთხოების მიზნით მონაცემები ჩვეულებრივ 30 დღემდე შეიძლება შეინახონ. ცალკე ძებნისას „მაჯა“ ფოტოსა და შედეგს არ ინახავს. ჩატში უკვე მიღებულ ფოტოზე ქვემოთ აღწერილი წესები ვრცელდება.</p>
         <h2>შენახვა და წაშლა</h2>
         <p>სამუშაო სივრცეში თითოეული მიმოწერის ბოლო 70 შეტყობინებას ვინახავთ. ფოტოები და შეკვეთების ჩანაწერები ცალკე ინახება და ავტომატურად არ იშლება.</p>
         <p>თქვენი მონაცემების სანახავად, შესასწორებლად ან წასაშლელად მოგვწერეთ Instagram-ზე <Contact />. მიუთითეთ, სად მოგვწერეთ და დაახლოებით როდის. შესაძლოა, მოთხოვნის თავდაპირველი ანგარიშიდან დადასტურება გთხოვოთ. წაშლა ეხება „მაჯას“ ასლებს. Meta-სა და სხვა პლატფორმებზე შენახული ასლები ცალკე იმართება.</p>
       </section>
       <section id="en" lang="en">
-        <small>23 December 2026</small>
+        <small>26 December 2026</small>
         <h1>Privacy policy</h1>
         <p>This notice describes how Maja uses information when you ask us about watches on Facebook or Instagram.</p>
         <h2>Information we use</h2>
@@ -39,6 +42,9 @@ export default function Privacy() {
         <p>Rules help prepare answers to common questions. Our team reviews photos to identify watches. Please send only the watch image, without personal documents or payment information.</p>
         <h2>Access and sharing</h2>
         <p>We receive messages through Meta. The team inbox stores encrypted conversations and photos on Netlify. Email alerts include an event type and a private inbox link. To find a watch, a team member may save a photo and submit it to Pinduoduo’s image search.</p>
+        <h2>Watch identification</h2>
+        <p>A team member can send a selected watch photo to OpenAI to suggest a model and search terms for review. We strip file metadata and send only the image, without separate chat or account fields. Visible text is part of the photo. Please crop it to the watch.</p>
+        <p>We disable API response storage. <a href="https://developers.openai.com/api/docs/guides/your-data">OpenAI’s data controls</a> describe abuse monitoring logs, normally retained for up to 30 days. Maja stores no extra photo or result for this lookup. Retention for photos already in the inbox is described below.</p>
         <h2 id="deletion">Retention and data deletion</h2>
         <p>Our inbox retains the latest 70 messages per conversation. Photos and order records are stored separately and have no automatic expiry.</p>
         <p>To access, correct or delete your data, send a direct message to <Contact /> on Instagram. Tell us which platform you used and roughly when you contacted us. We may ask you to confirm from the original account. Deletion applies to Maja’s copies. Meta and other platforms manage their own copies separately.</p>
