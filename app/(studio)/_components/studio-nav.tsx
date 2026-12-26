@@ -17,6 +17,7 @@ export default function StudioNav({ locale }: { locale: Locale }) {
         {navigationPaths.map((item) => (
           <Link
             key={item}
+            prefetch={item === "/portfolio" && item !== path ? null : false}
             href={studioPath(locale, item)}
             aria-current={path === item ? "page" : path.startsWith(`${item}/`) ? "location" : undefined}
           >
@@ -26,6 +27,7 @@ export default function StudioNav({ locale }: { locale: Locale }) {
       </nav>
       <div className="studio-header-actions">
         <Link
+          prefetch={false}
           className="studio-language"
           href={studioPath(otherLocale, path)}
           lang={otherLocale}

@@ -1,20 +1,20 @@
 @font-face {
   font-family: "Noto Sans Georgian";
-  src: url("/studio-assets/noto-georgian-regular.ttf") format("truetype");
+  src: url("/studio-assets/noto-georgian-regular.woff2") format("woff2");
   font-weight: 400 500;
   font-display: swap;
 }
 
 @font-face {
   font-family: "Noto Sans Georgian";
-  src: url("/studio-assets/noto-georgian-extra.ttf") format("truetype");
+  src: url("/studio-assets/noto-georgian-extra.woff2") format("woff2");
   font-weight: 600 800;
   font-display: swap;
 }
 
 @font-face {
   font-family: "Noto Sans Georgian";
-  src: url("/studio-assets/noto-georgian-black.ttf") format("truetype");
+  src: url("/studio-assets/noto-georgian-black.woff2") format("woff2");
   font-weight: 900;
   font-display: swap;
 }

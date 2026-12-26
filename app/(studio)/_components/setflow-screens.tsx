@@ -20,7 +20,8 @@ export default function SetFlowScreens({
   return (
     <div className="studio-screens setflow-screens">
       {screens.map(({ id, alt }) => {
-        const src = `/studio-assets/setflow/${locale}-${id}.webp`;
+        const preview = !enlarge && (id === "login" || id === "db");
+        const src = `/studio-assets/${preview ? "previews" : "setflow"}/${locale}-${id}.webp`;
         const image = <Image src={src} alt={alt} width={804} height={1748} unoptimized loading={eager ? "eager" : "lazy"} />;
         return (
           <div className="studio-phone" key={id === "login" ? "login" : "plan"}>

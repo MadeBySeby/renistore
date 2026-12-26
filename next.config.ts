@@ -8,7 +8,10 @@ const basePath = process.env.BRANCH === "madebyseby" ? portfolioPath : "";
 
 const nextConfig: NextConfig = {
   basePath,
-  env: { NEXT_PUBLIC_BASE_PATH: basePath },
+  env: {
+    NEXT_PUBLIC_BASE_PATH: basePath,
+    STUDIO_STATIC_HTML: process.env.STUDIO_STATIC_HTML ?? "",
+  },
   ...(basePath && {
     experimental: { serverActions: { allowedOrigins: [portfolioHost] } },
   }),

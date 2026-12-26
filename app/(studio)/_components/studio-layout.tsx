@@ -25,8 +25,8 @@ export default function StudioLayout({ locale, children }: { locale: Locale; chi
       <body className="studio-body">
         <a className="studio-skip" href="#main">{copy.skip}</a>
         <header className="studio-header studio-wrap">
-          <Link href={studioPath(locale, "/")} className="studio-brand" aria-label={copy.brandHome}>
-            <Image src="/studio-assets/byseby-wordmark.png" alt="" width={1564} height={1107} loading="eager" unoptimized />
+          <Link prefetch={false} href={studioPath(locale, "/")} className="studio-brand" aria-label={copy.brandHome}>
+            <Image src="/studio-assets/previews/wordmark.webp" alt="" width={332} height={235} loading="eager" unoptimized />
           </Link>
           <StudioNav locale={locale} />
         </header>

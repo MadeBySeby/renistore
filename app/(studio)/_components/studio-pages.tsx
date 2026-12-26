@@ -30,7 +30,7 @@ export function Home({ locale }: LocaleProps) {
           <p>{copy.homeIntro}</p>
           <div className="studio-about-links">
             <Link className="studio-button" href={studioPath(locale, "/portfolio")}>{copy.viewPortfolio}<FiArrowRight aria-hidden="true" /></Link>
-            <Link className="studio-link" href={studioPath(locale, "/about")}>{copy.aboutTitle}</Link>
+            <Link prefetch={false} className="studio-link" href={studioPath(locale, "/about")}>{copy.aboutTitle}</Link>
           </div>
         </div>
         <VizrunotSpotlight locale={locale} />

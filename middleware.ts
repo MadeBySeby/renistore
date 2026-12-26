@@ -12,7 +12,7 @@ const intlMiddleware = createMiddleware({
   localePrefix: "always",
 });
 
-const studioPages = new Set<string>([...studioPaths, portfolioPath]);
+const studioPages = new Set<string>(studioPaths);
 const georgianStudioPages = new Map<string, string>(
   studioPaths.map((path) => [studioPath("ka", path), path === "/" ? "/studio-ka" : `/studio-ka${path}`]),
 );
@@ -27,6 +27,12 @@ function redirectTo(request: NextRequest, pathname: string) {
 export async function middleware(request: NextRequest) {
   const { basePath, hostname, pathname } = request.nextUrl;
   const isPortfolioHost = !basePath && hostname === portfolioHost;
+  // Edge middleware runs before Netlify redirects for matching routes.
+  if (!basePath && hostname === `www.${portfolioHost}`) {
+    const url = request.nextUrl.clone();
+    url.hostname = portfolioHost;
+    return NextResponse.redirect(url, 308);
+  }
 
   // Keep the private Maja console and Meta callback outside the store's locale routing.
   if (pathname === "/maja" || pathname.startsWith("/maja/")) {
@@ -35,15 +41,25 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (isPortfolioHost && studioPages.has(pathname)) return NextResponse.next();
+  if (isPortfolioHost && pathname === portfolioPath) return NextResponse.next();
 
-  // /ka already belongs to Renistore on its own host. Rewrite only studio URLs on madebyseby.com.
+  // /ka is also a store route. Only MadeBySeby can use the static studio copies.
   const georgianStudioPage = georgianStudioPages.get(pathname);
-  if (georgianStudioPage) {
-    if (!isPortfolioHost) return NextResponse.next();
+  if (georgianStudioPage && !isPortfolioHost) return NextResponse.next();
+  if (isPortfolioHost && (studioPages.has(pathname) || georgianStudioPage)) {
     const url = request.nextUrl.clone();
-    url.pathname = georgianStudioPage;
-    return NextResponse.rewrite(url);
+    url.pathname = georgianStudioPage ?? pathname;
+    // App Router fetches and server actions must keep their original Next.js responses.
+    if (
+      process.env.STUDIO_STATIC_HTML === "1" &&
+      (request.method === "GET" || request.method === "HEAD") &&
+      request.headers.get("accept")?.includes("text/html") &&
+      !request.headers.has("rsc") && !request.headers.has("next-action")
+    ) {
+      url.pathname = `/studio-pages${url.pathname === "/" ? "/index" : url.pathname}.html`;
+      return NextResponse.rewrite(url);
+    }
+    return georgianStudioPage ? NextResponse.rewrite(url) : NextResponse.next();
   }
 
   if (isPortfolioHost && /^\/studio-ka(?:\/|$)/.test(pathname)) {

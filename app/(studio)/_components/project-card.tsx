@@ -22,6 +22,7 @@ export default function ProjectCard({
 }) {
   const copy = studioCopy[locale];
   const { image, link } = project;
+  const preview = project.id === "terminal" || project.id === "artwear";
   const Screens = project.id === vizrunot.id ? VizrunotScreens
     : project.id === setflow.id ? SetFlowScreens : null;
   const cardClass = [
@@ -38,7 +39,7 @@ export default function ProjectCard({
       {image && !compact && (
         <div className={`project-image project-image-${project.id}`}>
           <Image
-            src={`/studio-assets/${project.id}.webp`}
+            src={`/studio-assets/${preview ? "previews/" : ""}${project.id}.webp`}
             width={image.width}
             height={image.height}
             alt={image.alt[locale]}
@@ -62,7 +63,7 @@ export default function ProjectCard({
           <div className="project-skills">
             <p>
               {link && "page" in link ? (
-                <Link className="project-skills-link" href={studioPath(locale, link.page) + "#skills"} aria-label={`${copy.skillsUsed} · ${project.title}`}>
+                <Link prefetch={false} className="project-skills-link" href={studioPath(locale, link.page) + "#skills"} aria-label={`${copy.skillsUsed} · ${project.title}`}>
                   {copy.skillsUsed}
                 </Link>
               ) : copy.skillsUsed}

@@ -1,3 +1,23 @@
+[context.production]
+  command = "STUDIO_STATIC_HTML=1 npm run build && node scripts/publish-studio.mjs"
+
+[[headers]]
+  for = "/studio-assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/studio-pages/*"
+  [headers.values]
+    Vary = "Accept, RSC"
+    X-Content-Type-Options = "nosniff"
+
+[[redirects]]
+  from = "https://www.madebyseby.com/*"
+  to = "https://madebyseby.com/:splat"
+  status = 301
+  force = true
+
 # Keep the production deployment rooted at renistore.ge. The madebyseby branch
 # builds the same app with a Next.js basePath and serves the portfolio URL.
 [[redirects]]

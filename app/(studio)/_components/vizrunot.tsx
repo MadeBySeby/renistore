@@ -8,13 +8,13 @@ import { ProjectSkills } from "./skill-list";
 
 type Props = { locale: Locale };
 
-export function VizrunotScreens({ locale, eager = false }: Props & { eager?: boolean }) {
+export function VizrunotScreens({ locale, eager = false, fullSize = false }: Props & { eager?: boolean; fullSize?: boolean }) {
   return (
     <div className="studio-screens" role="img" aria-label={vizrunotCopy[locale].screens}>
       {["feed", "chat"].map((screen) => (
         <div className="studio-phone" key={screen}>
           <Image
-            src={`/studio-assets/vizrunot/${screen}.webp`}
+            src={`/studio-assets/${fullSize ? "vizrunot" : "previews"}/${screen}.webp`}
             width={780}
             height={1688}
             alt=""
@@ -57,7 +57,7 @@ export function VizrunotCase({ locale }: Props) {
           <p>{vizrunot.description[locale]}</p>
           <a className="studio-button" href="https://vizrunot.ge/">{copy.visit} <FiArrowUpRight aria-hidden="true" /></a>
         </div>
-        <VizrunotScreens locale={locale} eager />
+        <VizrunotScreens locale={locale} eager fullSize />
       </header>
       <ProjectSkills title={studioCopy[locale].skillsUsed} skills={vizrunot.skills} />
       <section className="studio-work case-app">
