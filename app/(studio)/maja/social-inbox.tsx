@@ -1,4 +1,5 @@
 "use client";
+import { useInboxLanguage, LanguageButton } from "./language";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -24,20 +25,30 @@ import { FaFacebookMessenger, FaInstagram } from "react-icons/fa";
 import type { SocialData, SocialHistory } from "./social";
 import { boundary, summarize, withReview, reasons, type Review, type Summary } from "./triage";
 
-const date = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Asia/Tbilisi",
-});
+const chatDate = (ka: boolean) =>
+  new Intl.DateTimeFormat(ka ? "ka-GE" : "en-GB", {
+    day: ka ? "2-digit" : "numeric",
+    month: ka ? "2-digit" : "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Tbilisi",
+  });
+const chatDates = { ka: chatDate(true), en: chatDate(false) };
 const clock = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
   timeZone: "Asia/Tbilisi",
 });
-const elapsed = (at: number, now: number) => {
+const elapsed = (at: number, now: number, ka: boolean) => {
   const mins = Math.max(0, Math.floor((now - at) / 60000));
+  if (ka && at)
+    return mins < 1
+      ? "ახლახან"
+      : mins < 60
+        ? mins + " წთ"
+        : mins < 1440
+          ? Math.floor(mins / 60) + " სთ" + (mins % 60 ? " " + (mins % 60) + " წთ" : "")
+          : Math.floor(mins / 1440) + " დღე";
   return !at
     ? "–"
     : mins < 1
@@ -105,6 +116,8 @@ export function SocialInbox({
   direct: string;
   logout: () => Promise<void>;
 }) {
+  const { ka, tr } = useInboxLanguage();
+  const date = ka ? chatDates.ka : chatDates.en;
   const [focus, select] = useState(direct);
   const [data, setData] = useState(initial);
   const [error, setError] = useState(false);
@@ -408,17 +421,19 @@ export function SocialInbox({
       const fresh = waiting && !!summary?.last && seen[row.ref] !== summary.last;
       const overdue = waiting && !!summary?.since && clockNow - summary.since >= overdueMs;
       const review = !!summary?.reason;
-      const label = entry?.error
-        ? "Check chat"
-        : !summary
-          ? "Checking…"
-          : !summary.last
-            ? "No messages"
-            : !waiting
-              ? summary.done
-                ? "Done"
-                : "Replied"
-              : reasons[summary.reason ?? summary.topic!][0];
+      const label = tr(
+        entry?.error
+          ? "Check chat"
+          : !summary
+            ? "Checking…"
+            : !summary.last
+              ? "No messages"
+              : !waiting
+                ? summary.done
+                  ? "Done"
+                  : "Replied"
+                : reasons[summary.reason ?? summary.topic!][0],
+      );
       const rank = entry?.error ? 0 : overdue ? 1 : review ? 2 : waiting ? 3 : !summary ? 4 : 5;
       return { row, summary, waiting, fresh, overdue, review, label, rank };
     })
@@ -450,19 +465,21 @@ export function SocialInbox({
   const summary = current?.summary;
   const help = summary?.reason || summary?.topic;
   const lead = urgent.length
-    ? urgent.length + (urgent.length === 1 ? " overdue reply" : " overdue replies")
+    ? ka
+      ? urgent.length + " დაგვიანებული პასუხი"
+      : urgent.length + (urgent.length === 1 ? " overdue reply" : " overdue replies")
     : work.length
-      ? "Waiting for a reply"
+      ? tr("Waiting for a reply")
       : hasTrouble || notChecked.length
-        ? "Checking conversations"
-        : "All caught up";
+        ? tr("Checking conversations")
+        : tr("All caught up");
   useEffect(() => {
     const original = document.title;
-    document.title = (work.length ? "(" + work.length + ") " : "") + "Maja · Inbox";
+    document.title = (work.length ? "(" + work.length + ") " : "") + tr("Maja · Inbox");
     return () => {
       document.title = original;
     };
-  }, [work.length]);
+  }, [work.length, tr]);
   function tile(item: (typeof all)[number]) {
     const { row, summary, waiting, fresh, overdue, review, label } = item;
     const writing = drafts[row.ref]?.text;
@@ -477,20 +494,20 @@ export function SocialInbox({
         <span className="rest">
           <span className="person">
             <strong>{row.name}</strong>
-            {fresh && <span className="new-dot" aria-label="New message" />}
+            {fresh && <span className="new-dot" aria-label={tr("New message")} />}
             <time className={overdue ? "late" : ""}>
               {waiting && <FiClock />}
-              {elapsed(waiting ? summary!.since : row.at, clockNow)}
+              {elapsed(waiting ? summary!.since : row.at, clockNow, ka)}
             </time>
           </span>
           <span className="snippet">
             {writing ? (
               <>
-                <b>Draft · </b>
+                <b>{tr("Draft ·")} </b>
                 {writing}
               </>
             ) : (
-              row.preview || (summary?.topic === "photo" ? "Attachment" : "View conversation")
+              row.preview || (summary?.topic === "photo" ? tr("Attachment") : tr("View conversation"))
             )}
           </span>
           <span className="markers">
@@ -502,8 +519,8 @@ export function SocialInbox({
               {review ? <FiUser /> : waiting ? <FiMessageCircle /> : summary ? <FiCheck /> : null}
               {label}
             </span>
-            {overdue && <b className="late">Overdue</b>}
-            {fresh && <b className="new-count">New</b>}
+            {overdue && <b className="late">{tr("Overdue")}</b>}
+            {fresh && <b className="new-count">{tr("New")}</b>}
           </span>
         </span>
       </button>
@@ -513,16 +530,17 @@ export function SocialInbox({
     <div className={"desk social" + (focus ? " detail" : "")}>
       <header>
         {logo}
-        <span className="brand">Inbox</span>
+        <span className="brand">{tr("Inbox")}</span>
         <div className="space" />
-        <a href="#watch" className="lookup-link" title="Watch lookup" aria-label="Watch lookup">
+        <LanguageButton />
+        <a href="#watch" className="lookup-link" title={tr("Watch lookup")} aria-label={tr("Watch lookup")}>
           <FiWatch />
-          <span>Watch lookup</span>
+          <span>{tr("Watch lookup")}</span>
         </a>
         <a href="#inbox">
-          <FiInbox /> Sales inbox
+          <FiInbox /> {tr("Sales inbox")}
         </a>
-        <button aria-label="Sign out" title="Sign out" onClick={logout}>
+        <button aria-label={tr("Sign out")} title={tr("Sign out")} onClick={logout}>
           <FiLogOut />
         </button>
       </header>
@@ -530,10 +548,10 @@ export function SocialInbox({
         <aside className="rail">
           <div className="rail-head">
             <div className="line">
-              <h1>Conversations</h1>
+              <h1>{tr("Conversations")}</h1>
               <button
-                aria-label="Refresh live messages"
-                title="Refresh"
+                aria-label={tr("Refresh live messages")}
+                title={tr("Refresh")}
                 disabled={loading}
                 onClick={() => reload((n) => n + 1)}
               >
@@ -544,13 +562,13 @@ export function SocialInbox({
               <FiSearch />
               <input
                 type="search"
-                aria-label="Search conversations"
+                aria-label={tr("Search conversations")}
                 value={query}
-                placeholder="Search chats or topics"
+                placeholder={tr("Search chats or topics")}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
-            <nav aria-label="Filter conversations">
+            <nav aria-label={tr("Filter conversations")}>
               {(Object.keys(groups) as Filter[]).map((key) => (
                 <button
                   key={key}
@@ -558,7 +576,7 @@ export function SocialInbox({
                   className={filter === key ? "current" : ""}
                   onClick={() => setFilter(key)}
                 >
-                  {key}
+                  {tr(key)}
                   {groups[key].length > 0 && <b>{groups[key].length}</b>}
                 </button>
               ))}
@@ -566,7 +584,7 @@ export function SocialInbox({
           </div>
           {hasTrouble && (
             <small role="alert" className="disconnected">
-              Some updates are unavailable. Refresh or check Business Suite.
+              {tr("Some updates are unavailable. Refresh or check Business Suite.")}
             </small>
           )}
           <div className="threads">
@@ -576,10 +594,10 @@ export function SocialInbox({
                 <FiInbox />
                 <strong>
                   {notChecked.length && !query
-                    ? "Checking messages…"
+                    ? tr("Checking messages…")
                     : data.rows.length
-                      ? "No matching chats"
-                      : "No recent chats"}
+                      ? tr("No matching chats")
+                      : tr("No recent chats")}
                 </strong>
                 {(query || filter !== "All") && (
                   <button
@@ -588,7 +606,7 @@ export function SocialInbox({
                       setFilter("All");
                     }}
                   >
-                    Show all conversations
+                    {tr("Show all conversations")}
                   </button>
                 )}
               </div>
@@ -597,7 +615,7 @@ export function SocialInbox({
           <div className="rail-foot">
             <div className="sources">
               {data.channels.map((s) => (
-                <span key={s.channel} title={states[s.state]}>
+                <span key={s.channel} title={tr(states[s.state])}>
                   <i className={!["ok", "recent"].includes(s.state) ? "bad" : ""} />
                   {s.channel}
                   {s.state === "recent" ? " · 30" : ""}
@@ -605,29 +623,35 @@ export function SocialInbox({
               ))}
               <time>{clock.format(data.checked)}</time>
             </div>
-            <small>Requests and media in {link}</small>
+            <small>
+              {tr("Requests and media in")} {link}
+            </small>
           </div>
         </aside>
         {focus ? (
           <article>
             <div className="top">
-              <button aria-label="Back to messages" title="Back to messages" onClick={() => open()}>
+              <button
+                aria-label={tr("Back to messages")}
+                title={tr("Back to messages")}
+                onClick={() => open()}
+              >
                 <FiArrowLeft />
               </button>
               {selected && avatar(selected)}
               <div className="who">
-                <h2>{selected?.name || "Conversation"}</h2>
+                <h2>{selected?.name || tr("Conversation")}</h2>
                 <small>{selected?.channel}</small>
               </div>
               <div className="space" />
               {upNext && (
                 <button
                   className="next"
-                  aria-label="Next unanswered chat"
-                  title="Next unanswered chat"
+                  aria-label={tr("Next unanswered chat")}
+                  title={tr("Next unanswered chat")}
                   onClick={() => open(upNext.row)}
                 >
-                  Next <FiArrowRight />
+                  {tr("Next")} <FiArrowRight />
                 </button>
               )}
               {link}
@@ -638,19 +662,19 @@ export function SocialInbox({
                   <strong>{current.label}</strong>
                   {summary.pending && (
                     <span className={current.overdue ? "late" : ""}>
-                      {current.overdue ? "Overdue · " : ""}
-                      {elapsed(summary.since, clockNow)}
+                      {current.overdue ? tr("Overdue ·") + " " : ""}
+                      {elapsed(summary.since, clockNow, ka)}
                     </span>
                   )}
-                  {summary.pending && help && <p>{reasons[help][1]}</p>}
+                  {summary.pending && help && <p>{tr(reasons[help][1])}</p>}
                   {summary.pending && summary.mail && (
                     <small>
                       <FiMail />{" "}
                       {summary.mail === "sent"
-                        ? "Alert submitted"
+                        ? tr("Alert submitted")
                         : summary.mail === "pending"
-                          ? "Sending alert…"
-                          : "Email alert failed"}
+                          ? tr("Sending alert…")
+                          : tr("Email alert failed")}
                     </small>
                   )}
                 </div>
@@ -659,10 +683,10 @@ export function SocialInbox({
                   onClick={() => void markDone(!summary.done)}
                 >
                   {summary.done ? (
-                    "Reopen"
+                    tr("Reopen")
                   ) : (
                     <>
-                      <FiCheck /> Mark done
+                      <FiCheck /> {tr("Mark done")}
                     </>
                   )}
                 </button>
@@ -681,29 +705,29 @@ export function SocialInbox({
                 }}
               >
                 {!selected ? (
-                  <p>Chat unavailable. Check Business Suite.</p>
+                  <p>{tr("Chat unavailable. Check Business Suite.")}</p>
                 ) : (
-                  !history && !entry?.error && <p>Loading…</p>
+                  !history && !entry?.error && <p>{tr("Loading…")}</p>
                 )}
-                {selected && history?.more && <small>Showing the latest 40 messages</small>}
-                {selected && history?.messages.length === 0 && <p>No messages available.</p>}
+                {selected && history?.more && <small>{tr("Showing the latest 40 messages")}</small>}
+                {selected && history?.messages.length === 0 && <p>{tr("No messages available.")}</p>}
                 {selected &&
                   history?.messages.map((m) => (
                     <div key={m.key} className={"bubble " + (m.out ? "out" : "in")}>
                       <div>
                         {m.text && <p>{m.text}</p>}
-                        {m.attachment && <p>Attachment · View in the original app</p>}
-                        {!m.text && !m.attachment && <p>Open in the original app</p>}
+                        {m.attachment && <p>{tr("Attachment · View in the original app")}</p>}
+                        {!m.text && !m.attachment && <p>{tr("Open in the original app")}</p>}
                       </div>
                       <small>
-                        {m.failed ? "Send failed" : m.out ? "Maja" : selected.name}{" "}
+                        {m.failed ? tr("Send failed") : m.out ? tr("Maja") : selected.name}{" "}
                         {m.at ? "· " + date.format(m.at) : ""}
                       </small>
                     </div>
                   ))}
               </div>
               {selected && (entry?.error || disconnected) && (
-                <small role="alert">Refresh failed. Check Business Suite or refresh the chat.</small>
+                <small role="alert">{tr("Refresh failed. Check Business Suite or refresh the chat.")}</small>
               )}
               {selected &&
                 history &&
@@ -724,14 +748,14 @@ export function SocialInbox({
                           onClick={() => void suggest()}
                         >
                           <FiZap />
-                          {draft.generating ? "Drafting…" : "Draft with GPT"}
+                          {draft.generating ? tr("Drafting…") : tr("Draft with GPT")}
                         </button>
-                        <small>Shares up to 4 recent texts with OpenAI. No photos. You send.</small>
+                        <small>{tr("Shares up to 4 recent texts with OpenAI. No photos. You send.")}</small>
                       </div>
                     )}
                     <textarea
-                      aria-label="Write a reply"
-                      placeholder="Write a reply…"
+                      aria-label={tr("Write a reply")}
+                      placeholder={tr("Write a reply…")}
                       rows={2}
                       maxLength={1000}
                       value={draft.text}
@@ -753,27 +777,27 @@ export function SocialInbox({
                           disabled={draft.busy}
                           onChange={(e) => update(focus, { support: e.target.checked })}
                         />
-                        This is a personal reply to an unresolved question, with no promotion.
+                        {tr("This is a personal reply to an unresolved question, with no promotion.")}
                       </label>
                     )}
                     <div className="line">
                       <small role="status">
                         {stale
-                          ? "New activity. Review and edit this draft."
-                          : draft.note ||
-                            (needsSupport ? "Support only · 7 days" : draft.text.length + " / 1000")}
+                          ? tr("New activity. Review and edit this draft.")
+                          : tr(draft.note || "") ||
+                            (needsSupport ? tr("Support only · 7 days") : draft.text.length + " / 1000")}
                       </small>
                       <button type="submit" className="primary" disabled={!canSend}>
-                        <FiSend /> {draft.busy ? "Sending…" : "Send"}
+                        <FiSend /> {draft.busy ? tr("Sending…") : tr("Send")}
                       </button>
                     </div>
                   </form>
                 ) : (
                   <small>
-                    {draft.note ||
+                    {tr(draft.note || "") ||
                       (history.mode === "closed"
-                        ? "The reply window has closed. Check Business Suite."
-                        : "Manual replies are disabled.")}
+                        ? tr("The reply window has closed. Check Business Suite.")
+                        : tr("Manual replies are disabled."))}
                   </small>
                 ))}
             </div>
@@ -783,29 +807,29 @@ export function SocialInbox({
             <div className="overview-inner">
               <div className="overview-name">
                 <span className={"live-dot" + (hasTrouble ? " bad" : "")} />
-                {hasTrouble ? "Check sync" : "Live inbox"}
+                {hasTrouble ? tr("Check sync") : tr("Live inbox")}
               </div>
               <h2>{lead}</h2>
               <div className="totals">
                 <button onClick={() => setFilter("Needs reply")}>
                   <FiMessageCircle />
                   <strong>{work.length}</strong>
-                  <span>Needs reply</span>
+                  <span>{tr("Needs reply")}</span>
                 </button>
                 <button onClick={() => setFilter("Review")}>
                   <FiUser />
                   <strong>{groups.Review.length}</strong>
-                  <span>Human review</span>
+                  <span>{tr("Human review")}</span>
                 </button>
                 <button onClick={() => setFilter("New")}>
                   <FiMail />
                   <strong>{groups.New.length}</strong>
-                  <span>With new messages</span>
+                  <span>{tr("With new messages")}</span>
                 </button>
               </div>
               {work.length > 0 && (
                 <div className="priorities">
-                  <h3>Up next</h3>
+                  <h3>{tr("Up next")}</h3>
                   {work.slice(0, 5).map((item) => (
                     <button key={item.row.ref} onClick={() => open(item.row)}>
                       <span className={"priority-icon" + (item.review ? " review" : "")}>
@@ -819,7 +843,7 @@ export function SocialInbox({
                       </span>
                       <time className={item.overdue ? "late" : ""}>
                         <FiClock />
-                        {elapsed(item.summary!.since, clockNow)}
+                        {elapsed(item.summary!.since, clockNow, ka)}
                       </time>
                       <FiChevronRight />
                     </button>
@@ -827,19 +851,22 @@ export function SocialInbox({
                 </div>
               )}
               {notChecked.length > 0 && (
-                <p className="queue-hint">{notChecked.length} chats still to check. Open them for details.</p>
+                <p className="queue-hint">
+                  {notChecked.length} {tr("chats still to check. Open them for details.")}
+                </p>
               )}
               {!work.length && !notChecked.length && !hasTrouble && (
                 <p className="queue-hint">
-                  <FiCheckCircle /> All recent conversations have replies or are marked done.
+                  <FiCheckCircle /> {tr("All recent conversations have replies or are marked done.")}
                 </p>
               )}
               {data.faq && (
                 <div className="routing">
                   <FiZap />
                   <span>
-                    Only delivery estimates and ordering instructions are automatic. Review GPT drafts before
-                    sending.
+                    {tr(
+                      "Only delivery estimates and ordering instructions are automatic. Review GPT drafts before sending.",
+                    )}
                   </span>
                 </div>
               )}

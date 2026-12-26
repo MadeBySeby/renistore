@@ -1,12 +1,12 @@
 import "./maja.css";
 export const metadata = {
-  title: "Maja · Inbox",
+  title: "მაჯა · ინბოქსი",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="ka">
       <body>{children}</body>
     </html>
   );

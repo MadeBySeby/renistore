@@ -1076,3 +1076,40 @@ summary {
   .social .rail-foot small { display:none; }
   .social .rail-head { padding-top:4px; }
 }
+
+/* Language switch and Georgian type in the team tools */
+@font-face {
+  font-family: Georgian;
+  src: url(/studio-assets/noto-sans-georgian.woff2) format("woff2");
+  font-weight: 500 900;
+  font-display: swap;
+}
+header .maja-language, .login .maja-language { min-width:38px; padding:6px; height:33px; font-size:12px; border:1px solid #ffffff4f; border-radius:9px; font-weight:700; }
+.login .maja-language { color:var(--ink); border-color:var(--line); background:var(--bg); }
+.login-head { justify-content:space-between; }
+:lang(ka):is(h1,h2,h3,.social .person strong,.social .totals span) { letter-spacing:normal; }
+:lang(ka).social .rail-head nav button { font-size:12px; gap:3px; white-space:nowrap; }
+:lang(ka).social .rail-head nav { gap:7px; }
+:lang(ka).social .markers { flex-wrap:wrap; }
+:lang(ka).social .task-bar p { line-height:1.5; }
+:lang(ka).social .gpt-line small { font-size:11px; }
+:lang(ka).social .task-bar button { white-space:nowrap; }
+:lang(ka).social .overview h2 { font-size:clamp(24px,2.4vw,33px); line-height:1.28; }
+:lang(ka).social .top .next { font-size:12px; }
+@media(max-width:1070px) {
+  :lang(ka).social .rail-head nav button { font-size:11px; gap:2px; }
+  :lang(ka).social .rail-head nav b { font-size:10px; }
+  :lang(ka).social .rail-head nav { gap:6px; }
+}
+@media(max-width:440px), (min-width:921px) and (max-width:1300px) {
+  :lang(ka).social nav button:first-child b, :lang(ka).social nav button:last-child b { display:none; }
+  :lang(ka).social .rail-head nav button { font-size:11px; }
+  :lang(ka).social header a { font-size:12px; gap:4px; }
+}
+:lang(ka).social .task-bar > div > span { white-space:nowrap; display:inline-block; margin:0 0 2px 8px; }
+@media(max-width:420px) {
+  :lang(ka).social .task-bar > div > span { display:block; margin:2px 0; }
+  :lang(ka).social .task-bar p { font-size:12px; }
+  :lang(ka).social .markers { gap:5px; font-size:11px; }
+  :lang(ka).social .topic { font-size:11px; }
+}

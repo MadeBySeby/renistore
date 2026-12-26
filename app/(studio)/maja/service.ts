@@ -1,3 +1,4 @@
+import { georgian } from "./georgian";
 import * as blobs from "./storage";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -209,7 +210,9 @@ async function notify(r: Row) {
   r.notice = null;
 }
 
-export async function sendNotice(subject:string, uid:string, fragment:string, channel:string) {
+export async function sendNotice(category:string, uid:string, fragment:string, channel:string) {
+  // Shared team alerts are bilingual, independent of each operator's browser.
+  const subject = georgian[category] ? georgian[category] + " · " + category : category;
   if (!settings().email) throw Error("Email not configured");
   const url = "https://madebyseby.com/maja#" + fragment;
   if (env.MAJA_ALERT_FORM === "on") {

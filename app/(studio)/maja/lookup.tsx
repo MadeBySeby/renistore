@@ -1,4 +1,5 @@
 "use client";
+import { useInboxLanguage } from "./language";
 
 import { useEffect, useRef, useState } from "react";
 import { FiCheck, FiCopy, FiImage, FiSearch, FiX } from "react-icons/fi";
@@ -45,13 +46,14 @@ function CopyLine({
   title: string;
   lang: string;
 }) {
+  const { tr } = useInboxLanguage();
   const [feedback, setFeedback] = useState("");
   return (
     <div className="lookup-text">
       <div className="line">
         <strong>{title}</strong>
         <button
-          aria-label={"Copy " + title}
+          aria-label={tr("Copy") + " " + title}
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(value);
@@ -62,7 +64,7 @@ function CopyLine({
           }}
         >
           {feedback === "Copied" ? <FiCheck /> : <FiCopy />}
-          {feedback || "Copy"}
+          {tr(feedback || "Copy")}
         </button>
       </div>
       <p lang={lang}>{value}</p>
@@ -81,6 +83,7 @@ export function WatchLookup({
   run: (data: string) => Promise<Report>;
   limit: number;
 }) {
+  const { tr } = useInboxLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const [image, setImage] = useState("");
   const [error, setError] = useState("");
@@ -138,9 +141,9 @@ export function WatchLookup({
     >
       <div className="lookup-top line">
         <h2 id="watch-title">
-          <FiSearch /> Watch lookup
+          <FiSearch /> {tr("Watch lookup")}
         </h2>
-        <button aria-label="Close lookup" onClick={close}>
+        <button aria-label={tr("Close lookup")} onClick={close}>
           <FiX />
         </button>
       </div>
@@ -148,11 +151,11 @@ export function WatchLookup({
         <div className={"lookup-preview" + (result ? " complete" : "")}>
           {/* Already resized in the browser. Keep this preview out of remote image loaders. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {image ? <img src={image} alt="Selected watch" /> : <FiImage />}
+          {image ? <img src={image} alt={tr("Selected watch")} /> : <FiImage />}
           {result ? (
             <div>
               <small>
-                {result.candidate ? "Possible match" : "Model unclear"}
+                {result.candidate ? tr("Possible match") : tr("Model unclear")}
               </small>
               {result.candidate && <h3>{result.candidate}</h3>}
               <p lang="ka">{result.evidence}</p>
@@ -160,16 +163,19 @@ export function WatchLookup({
           ) : (
             !image && (
               <strong>
-                {loading ? "Preparing preview…" : "Choose a photo of the dial"}
+                {loading
+                  ? tr("Preparing preview…")
+                  : tr("Choose a photo of the dial")}
               </strong>
             )
           )}
         </div>
         {!busy && (
           <label className="lookup-choose">
-            <FiImage /> {image ? "Choose another photo" : "Choose photo"}
+            <FiImage />{" "}
+            {image ? tr("Choose another photo") : tr("Choose photo")}
             <input
-              aria-label="Select watch photo"
+              aria-label={tr("Select watch photo")}
               type="file"
               accept="image/*"
               onChange={(e) => {
@@ -180,12 +186,13 @@ export function WatchLookup({
             />
           </label>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{tr(error)}</p>}
         {!result && (
           <>
             <small>
-              Analyze sends only this image to OpenAI. Crop out people, messages
-              and personal details first. Nothing is sent to the customer.
+              {tr(
+                "Analyze sends only this image to OpenAI. Crop out people, messages and personal details first. Nothing is sent to the customer.",
+              )}
             </small>
             <button
               className="primary"
@@ -193,11 +200,13 @@ export function WatchLookup({
               onClick={analyze}
             >
               <FiSearch />
-              {busy ? "Checking the photo…" : "Analyze photo"}
+              {busy ? tr("Checking the photo…") : tr("Analyze photo")}
             </button>
             <small>
-              {limit} checks per day across the team · Resets at midnight in
-              Tbilisi
+              {limit}{" "}
+              {tr(
+                "checks per day across the team · Resets at midnight in Tbilisi",
+              )}
             </small>
           </>
         )}
@@ -205,18 +214,24 @@ export function WatchLookup({
           <>
             {result.query && (
               <CopyLine
-                title="Pinduoduo search"
+                title={tr("Pinduoduo search")}
                 lang="zh-Hans"
                 value={result.query}
               />
             )}
-            <CopyLine title="Reply draft" lang="ka" value={result.draft} />
+            <CopyLine
+              title={tr("Reply draft")}
+              lang="ka"
+              value={result.draft}
+            />
             <small>
-              Verify the exact model, size, seller reviews and packaging before
-              quoting. A photo cannot establish authenticity.
+              {tr(
+                "Verify the exact model, size, seller reviews and packaging before quoting. A photo cannot establish authenticity.",
+              )}
             </small>
             <small>
-              {report.remaining} team checks left today · No message sent
+              {report.remaining}{" "}
+              {tr("team checks left today · No message sent")}
             </small>
           </>
         )}

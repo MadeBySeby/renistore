@@ -1,4 +1,5 @@
 "use client";
+import { useInboxLanguage, InboxLanguage, LanguageButton } from "./language";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -43,11 +44,7 @@ import {
 } from "./flow";
 
 type Row = { ticket: Ticket; rev: number; alert: boolean; sending: boolean };
-type Op =
-  | Action
-  | ManualInput
-  | InstagramLink
-  | { kind: "retry" | "unlock" };
+type Op = Action | ManualInput | InstagramLink | { kind: "retry" | "unlock" };
 const channels = {
   Instagram: FaInstagram,
   Messenger: FaFacebookMessenger,
@@ -176,11 +173,20 @@ function logo() {
     </svg>
   );
 }
-const stage = (t: Ticket) => (
-  <span className={"stage " + t.stage}>{stages[t.stage]}</span>
-);
+function Stage({ t }: { t: Ticket }) {
+  const { tr } = useInboxLanguage();
+  return <span className={"stage " + t.stage}>{tr(stages[t.stage])}</span>;
+}
 const errorMsg = (e: unknown) => (e instanceof Error ? e.message : "Try again");
 export default function Inbox({ sample = "" }: { sample?: string }) {
+  return (
+    <InboxLanguage>
+      <InboxContent sample={sample} />
+    </InboxLanguage>
+  );
+}
+function InboxContent({ sample }: { sample: string }) {
+  const { tr } = useInboxLanguage();
   const demo = !!sample;
   const [signed, setSigned] = useState(demo);
   const [rows, setRows] = useState<Row[]>(() => (demo ? seed(sample) : []));
@@ -204,7 +210,9 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
   const [search, setSearch] = useState("");
   const [detail, setDetail] = useState(false);
   const [modal, setModal] = useState(false);
-  const [manualChannel, setManualChannel] = useState<"Instagram" | "Marketplace">("Marketplace");
+  const [manualChannel, setManualChannel] = useState<
+    "Instagram" | "Marketplace"
+  >("Marketplace");
   const [transcript, setTranscript] = useState(false);
   function addChat(channel: "Instagram" | "Marketplace") {
     setManualChannel(channel);
@@ -242,7 +250,8 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
     if (demo) return;
     const n = ++refreshId.current;
     const hash = location.hash.slice(1);
-    const focus = !hash || /^social\/[0-9a-f]{32}$/.test(hash) ? "social" : hash;
+    const focus =
+      !hash || /^social\/[0-9a-f]{32}$/.test(hash) ? "social" : hash;
     try {
       const data = await call("?focus=" + encodeURIComponent(focus));
       if (n !== refreshId.current) return;
@@ -293,16 +302,27 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
       const report = await call("", { sync: "instagram" });
       setMetaEmpty(!report.checked || !!report.issue);
       const status = report.issue
-        ? report.issue + (report.code ? " Meta error " + report.code : "")
-        : !report.checked ? "Meta returned no Instagram chats. Check Business Suite."
-        : "Instagram · " + report.checked + " recent chats · " +
-          report.recovered + " new messages" + (report.skipped ? " · check Instagram for missing details" : "");
+        ? report.issue +
+          (report.code ? " " + tr("Meta error") + " " + report.code : "")
+        : !report.checked
+          ? tr("Meta returned no Instagram chats. Check Business Suite.")
+          : "Instagram · " +
+            report.checked +
+            " " +
+            tr("recent chats ·") +
+            " " +
+            report.recovered +
+            " " +
+            tr("new messages") +
+            (report.skipped
+              ? " " + tr("· check Instagram for missing details")
+              : "");
       setSyncInfo(time(report.at) + " · " + status);
       if (manual) flash(status);
       if (report.recovered || manual) await refresh();
     } catch {
-      setSyncInfo("Could not sync. Check Instagram directly.");
-      if (manual) flash("Could not sync. Check Instagram directly.");
+      setSyncInfo(tr("Could not sync. Check Instagram directly."));
+      if (manual) flash(tr("Could not sync. Check Instagram directly."));
     } finally {
       syncing.current = false;
     }
@@ -310,7 +330,12 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
   useEffect(() => {
     if (!signed || demo || !config.igSync) return;
     const check = () => {
-      if (!document.hidden && location.hash && !location.hash.startsWith("#social")) void sync();
+      if (
+        !document.hidden &&
+        location.hash &&
+        !location.hash.startsWith("#social")
+      )
+        void sync();
     };
     check();
     const id = window.setInterval(check, 90000);
@@ -328,7 +353,11 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
       let row: Row;
       if (demo) {
         const current = name
-          ? create(Math.random().toString(16).slice(2, 10), a.kind === "add" && a.channel || "Marketplace", name)
+          ? create(
+              Math.random().toString(16).slice(2, 10),
+              (a.kind === "add" && a.channel) || "Marketplace",
+              name,
+            )
           : structuredClone(t!);
         const now = Date.now();
         let o: Outcome = {};
@@ -354,12 +383,13 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
         record(current, o, now, !current.manual);
         if (o.alert)
           flash(
-            "Demo · " +
+            tr("Demo ·") +
+              " " +
               (o.alert === "order"
-                ? "Order confirmed. Email preview ready."
+                ? tr("Order confirmed. Email preview ready.")
                 : o.alert === "photo"
-                  ? "Photo queued for review."
-                  : "Review requested."),
+                  ? tr("Photo queued for review.")
+                  : tr("Review requested.")),
           );
         row = {
           ticket: current,
@@ -373,7 +403,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
           action: a,
         });
         if (row.ticket.messages.at(-1)?.draft && !row.ticket.manual)
-          flash("Draft only. Check the original conversation.");
+          flash(tr("Draft only. Check the original conversation."));
       }
       setRows((old) => [
         row,
@@ -395,7 +425,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
   }
   const banner = message && (
     <button className="toast" role="status" onClick={() => setMessage("")}>
-      {message}
+      {tr(message)}
       <FiX />
     </button>
   );
@@ -417,10 +447,13 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
             }
           }}
         >
-          {logo()}
-          <h1>Team inbox</h1>
+          <div className="line login-head">
+            {logo()}
+            <LanguageButton />
+          </div>
+          <h1>{tr("Team inbox")}</h1>
           <label>
-            Private access key
+            {tr("Private access key")}
             <input
               type="password"
               value={access}
@@ -429,29 +462,39 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
             />
           </label>
           <button className="primary" disabled={busy}>
-            Sign in
+            {tr("Sign in")}
           </button>
-          <a href="/maja/privacy">Privacy &amp; data deletion</a>
+          <a href="/maja/privacy">{tr("Privacy & data deletion")}</a>
         </form>
         {banner}
       </main>
     );
   if (social && config.social && !demo)
-    return <SocialInbox logo={logo()} suite={config.suiteUrl} initial={social}
-      direct={/^#social\/([a-f0-9]{32})$/.exec(location.hash)?.[1] || ""}
-      logout={async () => { await call("", {logout:true}); location.reload(); }} />;
+    return (
+      <SocialInbox
+        logo={logo()}
+        suite={config.suiteUrl}
+        initial={social}
+        direct={/^#social\/([a-f0-9]{32})$/.exec(location.hash)?.[1] || ""}
+        logout={async () => {
+          await call("", { logout: true });
+          location.reload();
+        }}
+      />
+    );
   return (
     <div className={"desk " + (detail ? "detail" : "")}>
       <header>
         {logo()}
-        <span className="brand">Sales inbox</span>
+        <span className="brand">{tr("Sales inbox")}</span>
         <div className="space" />
+        <LanguageButton />
         {demo ? (
           <>
-            <span className="mode">Demo · offline</span>
+            <span className="mode">{tr("Demo · offline")}</span>
             <button
-              aria-label="Reset demo"
-              title="Reset demo"
+              aria-label={tr("Reset demo")}
+              title={tr("Reset demo")}
               onClick={() => location.reload()}
             >
               <FiRefreshCw />
@@ -460,19 +503,26 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
         ) : (
           <>
             <span className="mode">
-              {config.testOnly ? "Meta test mode" : t?.manual && t.channel === "Instagram"
-                ? "Manual copy"
-                : config.auto && config.send
-                ? "Auto replies"
-                : config.send
-                  ? "Manual sends"
-                  : "Drafts only"}
+              {config.testOnly
+                ? tr("Meta test mode")
+                : t?.manual && t.channel === "Instagram"
+                  ? tr("Manual copy")
+                  : config.auto && config.send
+                    ? tr("Auto replies")
+                    : config.send
+                      ? tr("Manual sends")
+                      : tr("Drafts only")}
             </span>
-            <button aria-label="Refresh inbox" onClick={() => config.igSync && !syncing.current ? sync(true) : refresh()}>
+            <button
+              aria-label={tr("Refresh inbox")}
+              onClick={() =>
+                config.igSync && !syncing.current ? sync(true) : refresh()
+              }
+            >
               <FiRefreshCw />
             </button>
             <button
-              aria-label="Sign out"
+              aria-label={tr("Sign out")}
               onClick={async () => {
                 await call("", { logout: true });
                 location.reload();
@@ -486,10 +536,10 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
       <main className="shell">
         <aside className="rail">
           <div className="section">
-            <h1>Conversations</h1>
+            <h1>{tr("Conversations")}</h1>
             <button
-              aria-label="New manual conversation"
-              title="New manual conversation"
+              aria-label={tr("New manual conversation")}
+              title={tr("New manual conversation")}
               className="primary small"
               disabled={busy}
               onClick={() => addChat("Marketplace")}
@@ -509,34 +559,45 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                   setDetail(false);
                 }}
               >
-                {name} <b>{filters[i].length}</b>
+                {tr(name)} <b>{filters[i].length}</b>
               </button>
             ))}
           </nav>
           <label className="search">
             <FiSearch />
             <input
-              placeholder="Name, watch or order"
+              placeholder={tr("Name, watch or order")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
           {!demo && config.social && (
             <a className="secondary social-open" href="#social">
-              <FiInbox /> Live messages <FiExternalLink />
+              <FiInbox /> {tr("Live messages")} <FiExternalLink />
             </a>
           )}
           {!demo && !!config.lookupLimit && (
             <button className="secondary" onClick={() => setLookup("")}>
-              <FiSearch /> Watch lookup
+              <FiSearch /> {tr("Watch lookup")}
             </button>
           )}
           {!demo && config.instagram && (
             <div className="ig-access">
-              <a href={config.suiteUrl || "https://business.facebook.com/latest/inbox/all"} target="_blank" rel="noreferrer">
-                <FaInstagram /> Open Business Suite <FiExternalLink />
+              <a
+                href={
+                  config.suiteUrl ||
+                  "https://business.facebook.com/latest/inbox/all"
+                }
+                target="_blank"
+                rel="noreferrer"
+              >
+                <FaInstagram /> {tr("Open Business Suite")} <FiExternalLink />
               </a>
-              {metaEmpty && <small>Meta returned no Instagram chats. Check new DMs there.</small>}
+              {metaEmpty && (
+                <small>
+                  {tr("Meta returned no Instagram chats. Check new DMs there.")}
+                </small>
+              )}
             </div>
           )}
           <div className="threads">
@@ -559,13 +620,15 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                       {tab === 2
                         ? item.sales.at(-1)?.offer.variant
                         : item.messages.filter((m) => m.side === "in").at(-1)
-                            ?.text || "Image"}
+                            ?.text || tr("Image")}
                     </span>
                     <span className="line">
-                      {stage(item)}
+                      <Stage t={item} />
                       <small>
-                        {item.ad ? "Ad · " + item.ad : item.channel}
-                        {item.manual && item.channel === "Instagram" && " · Manual"}
+                        {item.ad ? tr("Ad ·") + " " + item.ad : item.channel}
+                        {item.manual &&
+                          item.channel === "Instagram" &&
+                          " " + tr("· Manual")}
                       </small>
                     </span>
                   </span>
@@ -573,52 +636,65 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
               );
             })}
             {!visible.length && (
-              <p className="note">No matching conversations</p>
+              <p className="note">{tr("No matching conversations")}</p>
             )}
           </div>
           <div className="manual-actions">
             <button className="add" onClick={() => addChat("Instagram")}>
-              <FaInstagram /> Add Instagram chat
+              <FaInstagram /> {tr("Add Instagram chat")}
             </button>
             <button className="add" onClick={() => addChat("Marketplace")}>
-              <FaStore /> Add Marketplace chat
+              <FaStore /> {tr("Add Marketplace chat")}
             </button>
           </div>
           {!demo && (
             <details className="connections">
-              <summary>
-                Connections &amp; sync
-              </summary>
+              <summary>{tr("Connections & sync")}</summary>
               <div>
-                Facebook Page{" "}
-                <b>{config.facebook ? "Configured" : "Not connected"}</b>
+                {tr("Facebook Page")}{" "}
+                <b>
+                  {config.facebook ? tr("Configured") : tr("Not connected")}
+                </b>
               </div>
               <div>
                 Instagram{" "}
-                <b>{config.instagram ? "Configured" : "Not connected"}</b>
+                <b>
+                  {config.instagram ? tr("Configured") : tr("Not connected")}
+                </b>
               </div>
               {config.igSync && (
                 <>
-                  <p aria-live="polite">{syncInfo || "Checking Instagram…"}</p>
-                  <button className="add" disabled={busy} onClick={() => sync(true)}>
-                    <FiRefreshCw /> Sync Instagram
+                  <p aria-live="polite">
+                    {syncInfo || tr("Checking Instagram…")}
+                  </p>
+                  <button
+                    className="add"
+                    disabled={busy}
+                    onClick={() => sync(true)}
+                  >
+                    <FiRefreshCw /> {tr("Sync Instagram")}
                   </button>
                 </>
               )}
               <div>
-                Email alerts <b>{config.email ? "Configured" : "Off"}</b>
+                {tr("Email alerts")}{" "}
+                <b>{config.email ? tr("Configured") : tr("Off")}</b>
               </div>
               <p className="note">
-                {config.testOnly && "Meta is in test mode. Live customer messages and sending are off. "}
-                {config.nativeInstagram && "Check suggested questions in Business Suite. "}
-                Manual chats are saved here only.
+                {config.testOnly &&
+                  tr(
+                    "Meta is in test mode. Live customer messages and sending are off.",
+                  ) + " "}
+                {config.nativeInstagram &&
+                  tr("Check suggested questions in Business Suite.") + " "}
+                {tr("Manual chats are saved here only.")}
               </p>
               <a
                 href="https://developers.facebook.com/apps/"
                 target="_blank"
                 rel="noreferrer"
               >
-                Meta app settings ↗
+                {tr("Meta app settings ↗")}
               </a>
             </details>
           )}
@@ -627,7 +703,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
           <article key={t.id}>
             <div className="top">
               <button
-                aria-label="Back to inbox"
+                aria-label={tr("Back to inbox")}
                 className="back"
                 onClick={() => {
                   setMessage("");
@@ -641,11 +717,15 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                 <h2>{t.name}</h2>
                 <small>
                   {t.channel}
-                  {t.ad ? "  /  Ad " + t.ad : t.manual ? "  /  Manual" : ""}
+                  {t.ad
+                    ? " " + tr("/ Ad") + " " + t.ad
+                    : t.manual
+                      ? " " + tr("/ Manual")
+                      : ""}
                 </small>
               </div>
               <div className="space" />
-              {stage(t)}
+              <Stage t={t} />
             </div>
             {t.manual && t.channel === "Instagram" && (
               <InstagramSource t={t} locked={unable} onAction={change} />
@@ -666,17 +746,21 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                       <div>
                         {m.image && (
                           <a href={m.image} target="_blank" rel="noreferrer">
-                            <img src={m.image} alt="Watch attachment" />
+                            <img src={m.image} alt={tr("Watch attachment")} />
                           </a>
                         )}
                         {m.text && <p lang="ka">{m.text}</p>}
                       </div>
                       <small>
-                        {m.copied ? "Copied from Instagram" : m.side === "out"
-                          ? m.draft
-                            ? "Draft · "
-                            : "Maja · "
-                          : t.manual && t.channel === "Instagram" ? "Added · " : ""}
+                        {m.copied
+                          ? tr("Copied from Instagram")
+                          : m.side === "out"
+                            ? m.draft
+                              ? tr("Draft ·") + " "
+                              : tr("Maja ·") + " "
+                            : t.manual && t.channel === "Instagram"
+                              ? tr("Added ·") + " "
+                              : ""}
                         {!m.copied && time(m.at)}
                       </small>
                       {m.draft && (
@@ -684,13 +768,15 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                           onClick={async () => {
                             try {
                               await navigator.clipboard.writeText(m.text);
-                              flash("Copied");
+                              flash(tr("Copied"));
                             } catch {
-                              flash("Select the message to copy it manually");
+                              flash(
+                                tr("Select the message to copy it manually"),
+                              );
                             }
                           }}
                         >
-                          <FiCopy /> Copy
+                          <FiCopy /> {tr("Copy")}
                         </button>
                       )}
                     </div>
@@ -702,7 +788,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                     disabled={unable}
                     onClick={() => change({ kind: "copySent" })}
                   >
-                    <FiCheck /> I sent this draft in {t.channel}
+                    <FiCheck /> {tr("I sent this draft in")} {t.channel}
                   </button>
                 )}
                 <Composer
@@ -716,26 +802,26 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
               <section className="work">
                 {selected.alert && (
                   <div className="alert">
-                    <FiMail /> Alert pending{" "}
+                    <FiMail /> {tr("Alert pending")}{" "}
                     {config.email ? (
                       <button
                         disabled={unable}
                         onClick={() => change({ kind: "retry" })}
                       >
-                        Retry
+                        {tr("Retry")}
                       </button>
                     ) : (
-                      "· Email off"
+                      tr("· Email off")
                     )}
                   </div>
                 )}
                 {selected.sending && (
                   <button onClick={() => change({ kind: "unlock" })}>
-                    Sending · recover after 60s if stalled
+                    {tr("Sending · recover after 60s if stalled")}
                   </button>
                 )}
                 <p className="reason">
-                  <FiClock /> {t.reason}
+                  <FiClock /> {tr(t.reason)}
                 </p>
                 {t.sales
                   .slice()
@@ -744,15 +830,16 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                     <div className="panel" key={s.id}>
                       <h3>
                         <FiShoppingBag />
-                        Order #{s.id}
+                        {tr("Order #")}
+                        {s.id}
                       </h3>
                       <p>{s.offer.variant}</p>
                       <b>
-                        {s.offer.price} ₾ · {s.state}
+                        {s.offer.price} ₾ · {tr(s.state)}
                       </b>
                       <p className="note">
-                        {s.offer.box ? "With box" : "Without box"} · 10–12 days
-                        · 1 watch
+                        {s.offer.box ? tr("With box") : tr("Without box")}{" "}
+                        {tr("· 10–12 days · 1 watch")}
                       </p>
                       {s.source && (
                         <a
@@ -760,15 +847,15 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                           target="_blank"
                           rel="noreferrer"
                         >
-                          Supplier <FiExternalLink />
+                          {tr("Supplier")} <FiExternalLink />
                         </a>
                       )}
                       {demo && (
                         <details>
-                          <summary>Email preview</summary>
-                          <p>Maja · Confirmed order</p>
+                          <summary>{tr("Email preview")}</summary>
+                          <p>{tr("Maja · Confirmed order")}</p>
                           <small>
-                            Open this conversation in the private inbox
+                            {tr("Open this conversation in the private inbox")}
                           </small>
                         </details>
                       )}
@@ -790,14 +877,14 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                             }
                           >
                             {s.state === "confirmed"
-                              ? "Start processing"
-                              : "Mark completed"}
+                              ? tr("Start processing")
+                              : tr("Mark completed")}
                           </button>
                           <button
                             className="quiet"
                             disabled={unable}
                             onClick={() => {
-                              if (confirm("Cancel this order record?"))
+                              if (confirm(tr("Cancel this order record?")))
                                 void change({
                                   kind: "sale",
                                   sale: s.id,
@@ -805,7 +892,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                                 });
                             }}
                           >
-                            Cancel order
+                            {tr("Cancel order")}
                           </button>
                         </>
                       )}
@@ -820,15 +907,16 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                 )}
                 {t.offer && (
                   <div className="panel">
-                    <h3>Offer</h3>
+                    <h3>{tr("Offer")}</h3>
                     <b>{t.offer.variant}</b>
                     <p>
                       {t.offer.price} ₾ ·{" "}
-                      {t.offer.box ? "With box" : "Without box"} · 10–12 days
+                      {t.offer.box ? tr("With box") : tr("Without box")}{" "}
+                      {tr("· 10–12 days")}
                     </p>
                     {t.source && (
                       <a href={t.source.link} target="_blank" rel="noreferrer">
-                        Supplier <FiExternalLink />
+                        {tr("Supplier")} <FiExternalLink />
                       </a>
                     )}
                     {available(t) &&
@@ -842,8 +930,8 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                           onClick={() => change({ kind: "ask" })}
                         >
                           {t.manual || (!demo && !config.send)
-                            ? "Draft confirmation request"
-                            : "Ask customer to confirm"}
+                            ? tr("Draft confirmation request")
+                            : tr("Ask customer to confirm")}
                         </button>
                       )}
                   </div>
@@ -862,14 +950,14 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                     disabled={unable}
                     onClick={() => change({ kind: "resolve" })}
                   >
-                    Close conversation
+                    {tr("Close conversation")}
                   </button>
                 )}
               </section>
             </div>
             {demo && !t.manual && (
               <div className="sim">
-                <strong>Simulate customer</strong>
+                <strong>{tr("Simulate customer")}</strong>
                 {[
                   "ფასი?",
                   "როდის ჩამოვა?",
@@ -896,7 +984,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
                     )
                   }
                 >
-                  <FiImage /> Photo
+                  <FiImage /> {tr("Photo")}
                 </button>
               </div>
             )}
@@ -904,8 +992,10 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
         ) : (
           <div className="empty">
             <FiInbox />
-            <h2>Choose a conversation</h2>
-            <p>Choose a chat or add one from Instagram or Marketplace.</p>
+            <h2>{tr("Choose a conversation")}</h2>
+            <p>
+              {tr("Choose a chat or add one from Instagram or Marketplace.")}
+            </p>
           </div>
         )}
       </main>
@@ -917,7 +1007,11 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
           close={() => {
             setLookup(null);
             if (location.hash === "#watch")
-              history.replaceState(history.state, "", location.pathname + location.search);
+              history.replaceState(
+                history.state,
+                "",
+                location.pathname + location.search,
+              );
           }}
         />
       )}
@@ -932,7 +1026,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
               try {
                 const text = String(data.get("text")).trim();
                 if (!text && !file?.size)
-                  return flash("Add text or a watch photo.");
+                  return flash(tr("Add text or a watch photo."));
                 await change(
                   {
                     kind: "add",
@@ -949,46 +1043,71 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
             }}
           >
             <div className="line">
-              <h2>Manual chat</h2>
+              <h2>{tr("Manual chat")}</h2>
               <button type="button" onClick={() => setModal(false)}>
                 <FiX />
               </button>
             </div>
-            <p>Replies stay as drafts. Send them in the original chat.</p>
+            <p>
+              {tr("Replies stay as drafts. Send them in the original chat.")}
+            </p>
             <label>
-              Channel
-              <select value={manualChannel} onChange={e => {
-                setManualChannel(e.target.value === "Instagram" ? "Instagram" : "Marketplace");
-                setTranscript(false);
-              }}>
+              {tr("Channel")}
+              <select
+                value={manualChannel}
+                onChange={(e) => {
+                  setManualChannel(
+                    e.target.value === "Instagram"
+                      ? "Instagram"
+                      : "Marketplace",
+                  );
+                  setTranscript(false);
+                }}
+              >
                 <option>Marketplace</option>
                 <option>Instagram</option>
               </select>
             </label>
             {manualChannel === "Instagram" && (
               <label className="tick">
-                <input type="checkbox" checked={transcript} onChange={e => setTranscript(e.target.checked)} />
-                Copy chat history without generating a reply
+                <input
+                  type="checkbox"
+                  checked={transcript}
+                  onChange={(e) => setTranscript(e.target.checked)}
+                />
+                {tr("Copy chat history without generating a reply")}
               </label>
             )}
             <label>
-              Name or alias
+              {tr("Name or alias")}
               <input name="name" maxLength={65} required pattern=".*\S.*" />
             </label>
             <label>
-              {transcript ? "Chat history" : "Customer message"}
-              <textarea name="text" rows={transcript ? 5 : 2} maxLength={transcript ? 30000 : 2500} />
-            </label>
-            {transcript ? <small>Enter one message per line, oldest first. Start replies you already sent with “Maja: ”. Up to 70 lines.</small> : <label>
-              Watch photo
-              <input
-                type="file"
-                name="photo"
-                accept="image/jpeg,image/png,image/webp"
+              {transcript ? tr("Chat history") : tr("Customer message")}
+              <textarea
+                name="text"
+                rows={transcript ? 5 : 2}
+                maxLength={transcript ? 30000 : 2500}
               />
-            </label>}
+            </label>
+            {transcript ? (
+              <small>
+                {tr(
+                  "Enter one message per line, oldest first. Start replies you already sent with “Maja: ”. Up to 70 lines.",
+                )}
+              </small>
+            ) : (
+              <label>
+                {tr("Watch photo")}
+                <input
+                  type="file"
+                  name="photo"
+                  accept="image/jpeg,image/png,image/webp"
+                />
+              </label>
+            )}
             <button disabled={busy} className="primary">
-              Add conversation
+              {tr("Add conversation")}
             </button>
           </form>
         </div>
@@ -1004,6 +1123,7 @@ type Props = {
   onAction: (a: Op) => Promise<boolean>;
 };
 function InstagramSource({ t, locked, onAction }: Props) {
+  const { tr } = useInboxLanguage();
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const chat = t.instagramThreadId
@@ -1012,36 +1132,62 @@ function InstagramSource({ t, locked, onAction }: Props) {
   return (
     <div className="ig-source">
       <div className="line">
-        <span>New DMs stay on Instagram. This copy doesn’t sync.</span>
-        <a href={chat || "https://www.instagram.com/direct/inbox/"} target="_blank" rel="noreferrer">
-          <FaInstagram /> {chat ? "Open live chat" : "Open Instagram"} <FiExternalLink />
+        <span>{tr("New DMs stay on Instagram. This copy doesn’t sync.")}</span>
+        <a
+          href={chat || "https://www.instagram.com/direct/inbox/"}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <FaInstagram /> {chat ? tr("Open live chat") : tr("Open Instagram")}{" "}
+          <FiExternalLink />
         </a>
-        <button type="button" disabled={locked} onClick={() => {
-          setEditing(!editing);
-          setError("");
-        }}>
-          {editing ? "Cancel" : chat ? "Edit link" : "Link chat"}
+        <button
+          type="button"
+          disabled={locked}
+          onClick={() => {
+            setEditing(!editing);
+            setError("");
+          }}
+        >
+          {editing ? tr("Cancel") : chat ? tr("Edit link") : tr("Link chat")}
         </button>
       </div>
       {editing && (
-        <form onSubmit={async e => {
-          e.preventDefault();
-          const url = String(new FormData(e.currentTarget).get("url") || "").trim();
-          try {
-            linkInstagram({ ...t }, url);
-          } catch {
-            setError("Use a link like https://www.instagram.com/direct/t/123456/.");
-            return;
-          }
-          if (await onAction({ kind: "linkInstagram", url })) setEditing(false);
-        }}>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const url = String(
+              new FormData(e.currentTarget).get("url") || "",
+            ).trim();
+            try {
+              linkInstagram({ ...t }, url);
+            } catch {
+              setError(
+                tr(
+                  "Use a link like https://www.instagram.com/direct/t/123456/.",
+                ),
+              );
+              return;
+            }
+            if (await onAction({ kind: "linkInstagram", url }))
+              setEditing(false);
+          }}
+        >
           <label>
-            Instagram chat URL {chat && "(clear to remove)"}
-            <input name="url" defaultValue={chat} required={!chat} autoComplete="off" maxLength={512}
-              placeholder="https://www.instagram.com/direct/t/…" />
+            {tr("Instagram chat URL")} {chat && tr("(clear to remove)")}
+            <input
+              name="url"
+              defaultValue={chat}
+              required={!chat}
+              autoComplete="off"
+              maxLength={512}
+              placeholder="https://www.instagram.com/direct/t/…"
+            />
           </label>
-          <button className="primary small" disabled={locked}>Save link</button>
-          {error && <small role="alert">{error}</small>}
+          <button className="primary small" disabled={locked}>
+            {tr("Save link")}
+          </button>
+          {error && <small role="alert">{tr(error)}</small>}
         </form>
       )}
     </div>
@@ -1049,6 +1195,7 @@ function InstagramSource({ t, locked, onAction }: Props) {
 }
 
 function Composer({ t, locked, onAction, send }: Props & { send: boolean }) {
+  const { tr } = useInboxLanguage();
   const [text, setText] = useState("");
   const [customer, setCustomer] = useState(t.manual);
   const [file, setFile] = useState<File>();
@@ -1086,7 +1233,7 @@ function Composer({ t, locked, onAction, send }: Props & { send: boolean }) {
               setText("");
             }}
           >
-            Customer message
+            {tr("Customer message")}
           </button>
           <button
             type="button"
@@ -1097,7 +1244,7 @@ function Composer({ t, locked, onAction, send }: Props & { send: boolean }) {
               setFile(undefined);
             }}
           >
-            Team draft
+            {tr("Team draft")}
           </button>
         </div>
       )}
@@ -1105,7 +1252,9 @@ function Composer({ t, locked, onAction, send }: Props & { send: boolean }) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={
-          customer ? "Paste the customer’s next message" : "Write a reply…"
+          customer
+            ? tr("Paste the customer’s next message")
+            : tr("Write a reply…")
         }
         maxLength={customer ? 2500 : 940}
       />
@@ -1117,27 +1266,36 @@ function Composer({ t, locked, onAction, send }: Props & { send: boolean }) {
           onChange={(e) => setFile(e.target.files?.[0])}
         />
       )}
-      {warning && <small>{warning}</small>}
+      {warning && <small>{tr(warning)}</small>}
       <div className="line">
         <small>
           {t.manual
-            ? "Manual chat"
+            ? tr("Manual chat")
             : send
-              ? "Review before sending"
-              : "Replies are drafts"}
+              ? tr("Review before sending")
+              : tr("Replies are drafts")}
         </small>
         <button
           className="primary"
           disabled={locked || (!text.trim() && !file)}
         >
           <FiSend />
-          {customer ? "Add" : t.manual || !send ? "Draft" : "Reply"}
+          {customer ? tr("Add") : t.manual || !send ? tr("Draft") : tr("Reply")}
         </button>
       </div>
     </form>
   );
 }
-function Photo({ src, flash, lookup }: { src: string; flash: (s: string) => void; lookup?: (url: string) => void }) {
+function Photo({
+  src,
+  flash,
+  lookup,
+}: {
+  src: string;
+  flash: (s: string) => void;
+  lookup?: (url: string) => void;
+}) {
+  const { tr } = useInboxLanguage();
   async function share() {
     try {
       const res = await fetch(src);
@@ -1153,33 +1311,41 @@ function Photo({ src, flash, lookup }: { src: string; flash: (s: string) => void
         a.download = file.name;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-        flash("Save the photo, then use image search in Pinduoduo.");
+        flash(tr("Save the photo, then use image search in Pinduoduo."));
       }
     } catch (e) {
       if ((e as Error).name !== "AbortError")
-        flash("Open the photo in the original chat and share it from there.");
+        flash(
+          tr("Open the photo in the original chat and share it from there."),
+        );
     }
   }
   return (
     <div className="photo">
       <h3>
         <FiImage />
-        Customer photo
+        {tr("Customer photo")}
       </h3>
-      <button className="pic" aria-label="Share customer photo" onClick={share}>
-        <img src={src} alt="Customer watch" />
+      <button
+        className="pic"
+        aria-label={tr("Share customer photo")}
+        onClick={share}
+      >
+        <img src={src} alt={tr("Customer watch")} />
       </button>
       {lookup && (
         <button className="primary" onClick={() => lookup(src)}>
-          <FiSearch /> Identify this watch
+          <FiSearch /> {tr("Identify this watch")}
         </button>
       )}
       <button className="secondary" onClick={share}>
         <FiShare />
-        Share to Maja Search
+        {tr("Share to Maja Search")}
       </button>
       <small>
-        On iPhone, run the shortcut and choose the saved photo in Pinduoduo.
+        {tr(
+          "On iPhone, run the shortcut and choose the saved photo in Pinduoduo.",
+        )}
       </small>
     </div>
   );
@@ -1191,6 +1357,7 @@ function Verify({
   live,
   onAction,
 }: Props & { demo: boolean; live: boolean }) {
+  const { tr } = useInboxLanguage();
   const [variant, setVariant] = useState("");
   const [price, setPrice] = useState("");
   const [link, setLink] = useState("");
@@ -1209,7 +1376,9 @@ function Verify({
       className="verify"
       open={t.stage === "check" || (!t.offer && t.stage === "reply")}
     >
-      <summary>{t.offer ? "Recheck supplier" : "Verify supplier"}</summary>
+      <summary>
+        {t.offer ? tr("Recheck supplier") : tr("Verify supplier")}
+      </summary>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -1239,21 +1408,21 @@ function Verify({
               setBox(true);
             }}
           >
-            Fill demo PRX · 250 ₾
+            {tr("Fill demo PRX · 250 ₾")}
           </button>
         )}
         <label>
-          Exact variant
+          {tr("Exact variant")}
           <input
             value={variant}
             onChange={(e) => setVariant(e.target.value)}
             maxLength={100}
-            placeholder="Model, size, dial, movement"
+            placeholder={tr("Model, size, dial, movement")}
           />
         </label>
         <div className="pair">
           <label>
-            Price · GEL
+            {tr("Price · GEL")}
             <input
               inputMode="numeric"
               value={price}
@@ -1262,18 +1431,18 @@ function Verify({
             />
           </label>
           <label>
-            Packaging
+            {tr("Packaging")}
             <select
               value={box ? "yes" : "no"}
               onChange={(e) => setBox(e.target.value === "yes")}
             >
-              <option value="yes">With box</option>
-              <option value="no">No box</option>
+              <option value="yes">{tr("With box")}</option>
+              <option value="no">{tr("No box")}</option>
             </select>
           </label>
         </div>
         <label>
-          Supplier link
+          {tr("Supplier link")}
           <input
             type="url"
             value={link}
@@ -1282,12 +1451,14 @@ function Verify({
           />
         </label>
         {link && !safeProductLink(link) && (
-          <small>Use a direct Pinduoduo or Yangkeduo product link.</small>
+          <small>
+            {tr("Use a direct Pinduoduo or Yangkeduo product link.")}
+          </small>
         )}
         {[
-          "Credible buyer reviews",
-          "Exact variant and authenticity verified",
-          "Price, box and 10–12 days checked",
+          tr("Credible buyer reviews"),
+          tr("Exact variant and authenticity verified"),
+          tr("Price, box and 10–12 days checked"),
         ].map((s, i) => (
           <label className="tick" key={i}>
             <input
@@ -1301,7 +1472,7 @@ function Verify({
           </label>
         ))}
         <small>
-          <FiAlertCircle /> Hidden logo or no reviews? Keep it on hold.
+          <FiAlertCircle /> {tr("Hidden logo or no reviews? Keep it on hold.")}
         </small>
         {variant && price && (
           <div className="preview" lang="ka">
@@ -1311,18 +1482,20 @@ function Verify({
           </div>
         )}
         <button disabled={locked || !can} className="primary">
-          <FiCheck /> {draft ? "Approve & draft" : "Approve & reply"}
+          <FiCheck /> {draft ? tr("Approve & draft") : tr("Approve & reply")}
         </button>
         <button
           type="button"
           className="quiet"
           disabled={locked}
           onClick={() => {
-            if (confirm("Tell the customer this watch could not be verified?"))
+            if (
+              confirm(tr("Tell the customer this watch could not be verified?"))
+            )
               void onAction({ kind: "decline" });
           }}
         >
-          {draft ? "Draft unavailable reply" : "Reply unavailable"}
+          {draft ? tr("Draft unavailable reply") : tr("Reply unavailable")}
         </button>
       </form>
     </details>
