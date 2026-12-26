@@ -141,6 +141,10 @@ async function history(target: Target) {
     out: m.direction === "outgoing", text: m.message || "", at: stamp(m.createdAt),
     viaApi: m.sentVia === "api",
     viaWorkflow: m.sentVia === "workflow",
+    // An Instagram FAQ can arrive as a platform echo without a sender tag.
+    // Only flag the exact approved text. Triage also requires a matching tap.
+    instagramFaqCandidate: target.platform === "instagram" && m.direction === "outgoing" &&
+      m.sentVia !== "api" && m.sentVia !== "workflow" && prompts.some(p => replies.ka[p.topic] === m.message),
     failed:m.direction === "outgoing" && m.deliveryStatus === "failed",
     attachment: !!m.attachments?.length, key: messageKey(m),
     photos: m.attachments?.flatMap((file,i) => isPhoto(file) ? [i] : []) ?? [],

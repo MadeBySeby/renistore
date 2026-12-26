@@ -37,7 +37,9 @@ type Line = {
   failed?: boolean;
   viaApi?: boolean;
   viaWorkflow?: boolean;
+  instagramFaqCandidate?: boolean;
 };
+const faqSource = (line: Line) => line.viaApi || line.viaWorkflow || line.instagramFaqCandidate;
 
 // Mark done closes a turn even when the operator has no reply to send.
 export const boundary = (review?: Review) => (review?.done ? review.key : review?.after);
@@ -55,7 +57,7 @@ export function pendingTurn(messages: Line[], after?: string) {
       pending.push(line);
       continue;
     }
-    const prompt = (line.viaApi || line.viaWorkflow) && !line.attachment &&
+    const prompt = faqSource(line) && !line.attachment &&
       prompts.find(p => replies.ka[p.topic] === line.text);
     if (!prompt) break;
     let match = -1;
@@ -63,7 +65,7 @@ export function pendingTurn(messages: Line[], after?: string) {
       const q = messages[j];
       if (q.key === after || line.at - q.at > 150000 || q.attachment || q.failed) break;
       if (q.out) {
-        if ((!q.viaApi && !q.viaWorkflow) || !prompts.some(p => replies.ka[p.topic] === q.text)) break;
+        if (!faqSource(q) || !prompts.some(p => replies.ka[p.topic] === q.text)) break;
         continue;
       }
       if (!paired.has(j) && (q.text === prompt.title || q.text === prompt.payload)) {

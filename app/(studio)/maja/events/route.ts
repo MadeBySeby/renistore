@@ -35,16 +35,20 @@ type TapMeta = {
   postbackPayload?: unknown; quickReplyPayload?: unknown; postbackTitle?: unknown;
   postback?: { payload?: unknown; title?: unknown }; quickReply?: { payload?: unknown };
 };
-function getPrompt(text: string, ...sources: (TapMeta | undefined)[]) {
+function getPrompt(platform: string, text: string, ...sources: (TapMeta | undefined)[]) {
   const present = (value: unknown) => value != null && value !== "";
   const ids = sources.flatMap(meta => [
     meta?.postbackPayload, meta?.quickReplyPayload, meta?.postback?.payload, meta?.quickReply?.payload,
   ]).filter(present);
   const titles = sources.flatMap(meta => [meta?.postbackTitle, meta?.postback?.title]).filter(present);
+  // Instagram's native FAQ has the same titles as our quick replies. Only
+  // answer postbacks explicitly addressed to Maja. A plain DM has no tap.
+  if (platform === "instagram" && !ids.length && (titles.length || sources.some(meta =>
+    meta?.postback || meta?.postbackPayload === ""))) return null;
   if (ids.length || titles.length) {
     return prompts.find(p => ids.every(id => id === p.payload) && titles.every(t => t === p.title)) ?? null;
   }
-  // Some Instagram taps carry a title without an ID. Never match a partial title.
+  // Messenger and quick replies can carry a title without an ID.
   if (sources.some(meta => meta?.postback || meta?.quickReply ||
       meta?.postbackPayload === "" || meta?.quickReplyPayload === "")) {
     return prompts.find(p => p.title === text) ?? null;
@@ -78,7 +82,7 @@ export async function POST(req: Request) {
         m.storyReply || m.isStoryMention || m.metadata?.isStandby || event.data.metadata?.isStandby ||
         event.data.conversation?.id !== m.conversationId || m.metadata?.standby || event.data.metadata?.standby) return ack();
     const text = m.message ?? "";
-    const prompt = getPrompt(text, m.metadata, event.data.metadata);
+    const prompt = getPrompt(m.platform, text, m.metadata, event.data.metadata);
     if (prompt === null) return ack();
     // A postback may have only a payload. A typed question must still match in full.
     const matchesTap = (value: string) => value === "" || value === prompt?.title || value === prompt?.payload;
