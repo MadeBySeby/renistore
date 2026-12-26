@@ -11,6 +11,7 @@ import {
   FiClock,
   FiExternalLink,
   FiInbox,
+  FiImage,
   FiLogOut,
   FiMail,
   FiMessageCircle,
@@ -21,6 +22,7 @@ import {
   FiWatch,
   FiZap,
 } from "react-icons/fi";
+import { ChatPhoto, type PhotoLookup } from "./chat-photo";
 import { FaFacebookMessenger, FaInstagram } from "react-icons/fa";
 import type { SocialData, SocialHistory } from "./social";
 import { boundary, summarize, withReview, reasons, type Review, type Summary } from "./triage";
@@ -108,12 +110,14 @@ export function SocialInbox({
   suite,
   initial,
   direct,
+  lookup,
   logout,
 }: {
   logo: ReactNode;
   suite: string;
   initial: SocialData;
   direct: string;
+  lookup?: PhotoLookup;
   logout: () => Promise<void>;
 }) {
   const { ka, tr } = useInboxLanguage();
@@ -136,6 +140,7 @@ export function SocialInbox({
   const draft = drafts[focus] ?? empty;
   const entry = cache[focus];
   const history = entry?.history;
+  const chatPanel = useRef<HTMLDivElement>(null);
   const active = useRef(direct);
   const previous = useRef(initial);
   const update = (id: string, change: Partial<Draft>) =>
@@ -506,6 +511,10 @@ export function SocialInbox({
                 <b>{tr("Draft ·")} </b>
                 {writing}
               </>
+            ) : summary?.photo ? (
+              <>
+                <FiImage /> {tr("Photo")}
+              </>
             ) : (
               row.preview || (summary?.topic === "photo" ? tr("Attachment") : tr("View conversation"))
             )}
@@ -624,7 +633,7 @@ export function SocialInbox({
               <time>{clock.format(data.checked)}</time>
             </div>
             <small>
-              {tr("Requests and media in")} {link}
+              {tr("Requests and other files in")} {link}
             </small>
           </div>
         </aside>
@@ -667,6 +676,18 @@ export function SocialInbox({
                     </span>
                   )}
                   {summary.pending && help && <p>{tr(reasons[help][1])}</p>}
+                  {summary.pending && summary.pendingPhoto && (
+                    <button
+                      className="show-chat-photo"
+                      onClick={() => {
+                        const photos = chatPanel.current?.querySelectorAll(".bubble.in .chat-photo");
+                        photos?.[photos.length - 1]?.scrollIntoView({ block: "center" });
+                      }}
+                    >
+                      <FiImage />
+                      {tr("Go to photo")}
+                    </button>
+                  )}
                   {summary.pending && summary.mail && (
                     <small>
                       <FiMail />{" "}
@@ -692,7 +713,7 @@ export function SocialInbox({
                 </button>
               </div>
             )}
-            <div className="chat">
+            <div className="chat" ref={chatPanel}>
               <div
                 className="history"
                 key={focus}
@@ -716,7 +737,20 @@ export function SocialInbox({
                     <div key={m.key} className={"bubble " + (m.out ? "out" : "in")}>
                       <div>
                         {m.text && <p>{m.text}</p>}
-                        {m.attachment && <p>{tr("Attachment · View in the original app")}</p>}
+                        {m.photos?.map((slot) => (
+                          <ChatPhoto
+                            key={slot}
+                            thread={selected.ref}
+                            handle={selected.handle}
+                            message={m.key}
+                            slot={slot}
+                            lookup={lookup}
+                            suite={suite}
+                          />
+                        ))}
+                        {m.attachment && (!m.photos?.length || m.otherAttachment) && (
+                          <p>{tr("Attachment · View in the original app")}</p>
+                        )}
                         {!m.text && !m.attachment && <p>{tr("Open in the original app")}</p>}
                       </div>
                       <small>

@@ -475,6 +475,10 @@ function InboxContent({ sample }: { sample: string }) {
         logo={logo()}
         suite={config.suiteUrl}
         initial={social}
+        lookup={config.lookupLimit ? {
+          limit:config.lookupLimit,
+          run:(watchPhoto)=>call("",{watchPhoto}),
+        }:undefined}
         direct={/^#social\/([a-f0-9]{32})$/.exec(location.hash)?.[1] || ""}
         logout={async () => {
           await call("", { logout: true });

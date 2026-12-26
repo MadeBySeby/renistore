@@ -1113,3 +1113,31 @@ header .maja-language, .login .maja-language { min-width:38px; padding:6px; heig
   :lang(ka).social .markers { gap:5px; font-size:11px; }
   :lang(ka).social .topic { font-size:11px; }
 }
+
+/* Reserve the image area before the response arrives so the scroll position stays put. */
+.social .snippet svg { height:1em; width:1em; vertical-align:-.12em; }
+.social .task-bar .show-chat-photo {
+  display:inline-flex; padding:4px 0; background:transparent; border:0; gap:5px;
+  color:inherit; text-decoration:underline; text-underline-offset:3px;
+}
+.chat-photo { width:min(245px,63vw); height:clamp(142px,25dvh,240px); }
+.chat-photo+.chat-photo { border-top:2px solid white; }
+.chat-photo .photo-thumbnail, .chat-photo .photo-loading, .chat-photo .photo-fallback {
+  width:100%; height:100%; display:flex; padding:0; border-radius:0;
+  background:#dfe8ef; justify-content:center; align-items:center;
+  color:var(--ink); position:relative;
+}
+.chat-photo .photo-thumbnail { cursor:zoom-in; }
+.social .chat-photo .photo-thumbnail img { width:100%; height:100%; max-height:none; object-fit:contain; object-position:center; }
+.photo-thumbnail span { display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#081b30ba; position:absolute; bottom:9px; right:9px; color:white; }
+.photo-loading,.photo-fallback { flex-direction:column; gap:7px; font-size:13px; }
+.chat-photo .photo-fallback button { min-height:32px; background:white; }
+.chat-photo .photo-fallback a { color:#003e9a; }
+.chat-viewer {
+  border:0; background:#0b1a28; color:white; border-radius:16px; padding:0;
+  margin:auto; max-width:min(96vw,1000px); max-height:96dvh; overflow:auto;
+}
+.chat-viewer::backdrop { background:#03111de0; }
+.chat-viewer header { height:52px; padding:0 12px 0 18px; justify-content:space-between; }
+.chat-viewer img { display:block; max-width:100%; max-height:calc(96dvh - 120px); object-fit:contain; margin:auto; }
+.chat-viewer button.primary { display:flex; width:calc(100% - 24px); justify-content:center; margin:12px auto; background:var(--ice); color:var(--ink); }

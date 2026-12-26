@@ -1,5 +1,13 @@
 // UI and team notification strings only. Never translate customer content, outgoing messages or saved drafts.
 export const georgian: Record<string, string> = {
+  "Loading photo…": "ფოტო იტვირთება…",
+  "Photo unavailable": "ფოტო ვერ ჩაიტვირთა",
+  "Enlarge photo": "ფოტოს გადიდება",
+  "Chat photo": "ჩატის ფოტო",
+  "Close photo": "ფოტოს დახურვა",
+  "Go to photo": "ფოტოზე გადასვლა",
+  "Check the attachment and confirm the exact model.":"ნახე დანართი და დააზუსტე საათის მოდელი.",
+  "Requests and other files in": "მოთხოვნები და სხვა ფაილები ·",
   "New message": "ახალი შეტყობინება",
   "Draft ·": "მონახაზი ·",
   Overdue: "დაგვიანდა",

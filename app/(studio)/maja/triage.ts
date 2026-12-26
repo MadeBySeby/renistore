@@ -16,7 +16,7 @@ export const reasons: Record<Topic, [string, string]> = {
   gpt: ["GPT unsure", "GPT couldn’t understand the request. Take over and ask a clarifying question."],
   unavailable: ["No safe draft", "GPT couldn’t prepare a safe reply. Respond manually."],
   failed: ["Send failed", "Check Business Suite for delivery before replying."],
-  photo: ["Check attachment", "Open the attachment in Business Suite and verify the exact model."],
+  photo: ["Check attachment", "Check the attachment and confirm the exact model."],
   support: ["Support", "Check the order or payment details before replying."],
   order: ["Order request", "Confirm the variant, final price and timing before accepting the order."],
   price: ["Check price", "Verify the variant, price and box before quoting."],
@@ -25,7 +25,15 @@ export const reasons: Record<Topic, [string, string]> = {
   question: ["Product question", "Check the details for this exact watch."],
   greeting: ["Greeting", "Ask which watch they have in mind."],
 };
-type Line = { out: boolean; at: number; key: string; text: string; attachment: boolean; failed?: boolean };
+type Line = {
+  out: boolean;
+  at: number;
+  key: string;
+  text: string;
+  attachment: boolean;
+  photos?: number[];
+  failed?: boolean;
+};
 
 // Mark done closes a turn even when the operator has no reply to send.
 export const boundary = (review?: Review) => (review?.done ? review.key : review?.after);
@@ -100,6 +108,8 @@ export function summarize(messages: Line[], after?: string) {
   const open = turn.find((m) => !m.out) ?? turn[0];
   return {
     last: last?.key,
+    photo: !!last?.photos?.length,
+    pendingPhoto: turn.some((m) => !m.out && m.photos?.length),
     at: last?.at || 0,
     since: open?.at || 0,
     topic: open ? classify(turn) : undefined,

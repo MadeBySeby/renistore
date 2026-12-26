@@ -1,4 +1,5 @@
 import { createHash, createHmac } from "node:crypto";
+import { chatImage } from "./chat-image";
 import { equal } from "./meta";
 import { onNetlify, reviews } from "./storage";
 
@@ -28,13 +29,16 @@ type Conversation = {
   lastMessage: string | null;
   updatedTime: string;
 };
+type Attachment = { type: string; mimeType?: string; url?: string; payload?: { url?: string } };
+const isPhoto = (file: Attachment) => file?.type === "image" ||
+  (file?.type === "unsupported_type" && !!file.mimeType?.startsWith("image/"));
 type Message = Pick<Conversation, "accountId" | "platform"> & {
   id: string;
   conversationId: string;
   direction: "incoming" | "outgoing";
   message: string | null;
   createdAt?: string;
-  attachments?: { type: string }[];
+  attachments?: Attachment[];
   isDeleted?: boolean;
   deliveryStatus?: string;
 };
@@ -95,23 +99,55 @@ async function resolve(ref: string, handle: string): Promise<Target | null> {
   return t;
 }
 
-async function history(target: Target) {
+const messageKey = (m: Message) => hash(m.id || JSON.stringify([m.createdAt, m.message]));
+async function threadMessages(target: Target) {
   const page = await read<Message>("conversations/" + target.id + "/messages?limit=40&sort=sent-desc");
   const messages = page.data.filter(m =>
     m.accountId === target.accountId && m.platform === target.platform &&
     m.conversationId === target.id && !m.isDeleted && m.deliveryStatus !== "deleted" &&
     ["incoming", "outgoing"].includes(m.direction)
-  ).map(m => ({
+  );
+  return {messages, more:!!page.pagination?.hasMore};
+}
+
+// Resolve the signed thread again for each photo, including deletion, account,
+// platform and message ownership checks. The browser never supplies a URL.
+export async function socialPhoto(ref:string,handle:string,key:string,slot:string) {
+  if (!/^[0-9a-f]{32}$/.test(key) || !/^\d{1,3}$/.test(slot)) return null;
+  const target=await resolve(ref, handle);
+  if (!target) return null;
+  const {messages}=await threadMessages(target);
+  const m=messages.find(item=>messageKey(item)===key);
+  const file=m?.attachments?.[Number(slot)];
+  if (!m || !file || !isPhoto(file)) return null;
+  const source=file.url || file.payload?.url;
+  const photo=await chatImage(source).catch(()=>null);
+  if(photo || !safeId(m.id)) return photo;
+  // Reissue an expired Meta link through the same account's read-only API.
+  const res=await fetch(base+"conversations/"+target.id+"/messages/"+m.id+"/attachments/"+Number(slot),{
+    method:"GET",headers:{Authorization:"Bearer "+process.env.MAJA_ZERNIO_READ_KEY},
+    cache:"no-store", redirect:"error",signal:AbortSignal.timeout(5500)
+  });
+  if(!res.ok)return null;
+  const fresh=await res.json();
+  return chatImage(fresh.url);
+}
+
+async function history(target: Target) {
+  const page = await threadMessages(target);
+  const messages = page.messages.map(m => ({
     out: m.direction === "outgoing", text: m.message || "", at: stamp(m.createdAt),
     failed:m.direction === "outgoing" && m.deliveryStatus === "failed",
-    attachment: !!m.attachments?.length, key: hash(m.id || JSON.stringify([m.createdAt, m.message])),
+    attachment: !!m.attachments?.length, key: messageKey(m),
+    photos: m.attachments?.flatMap((file,i) => isPhoto(file) ? [i] : []) ?? [],
+    otherAttachment: !!m.attachments?.some(file=>!isPhoto(file)),
   })).reverse();
   const lastIn = messages.reduce((n, m) => m.out ? n : Math.max(n, m.at), 0);
   const age = Date.now() - lastIn;
   const mode = !sendingEnabled() ? "disabled" : age < 0 || age >= 168 * hour ? "closed"
     : age >= 24 * hour ? "support" : "standard";
   return {
-    messages, more: !!page.pagination?.hasMore, mode,
+    messages, more: page.more, mode,
     revision: hash(JSON.stringify([reference(target), messages.at(-1), lastIn])),
   };
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { syncInstagram } from "../instagram";
-import { replySocial, socialEnabled, socialInbox, socialThread } from "../social";
+import { replySocial, socialEnabled, socialInbox, socialPhoto, socialThread } from "../social";
 import { summarize } from "../triage";
 import { reviewAction } from "../review";
 import { draftReply } from "../draft";
@@ -39,6 +39,14 @@ export async function GET(req: NextRequest) {
       if (!socialEnabled()) return json({ error: "Social inbox disabled" }, 404);
       const ref = req.nextUrl.searchParams.get("social");
       const handle = req.headers.get("x-maja-thread");
+      const image = req.nextUrl.searchParams.get("image");
+      if (image !== null) {
+        if (!ref || !handle) return json({},404);
+        const photo = await socialPhoto(ref, handle, image, req.nextUrl.searchParams.get("slot") || "").catch(()=>null);
+        return photo ? new Response(new Uint8Array(photo), {headers:{
+          ...headers, "Content-Type":"image/jpeg","Cross-Origin-Resource-Policy":"same-origin",
+        }}) : json({error:"Photo unavailable"},404);
+      }
       if (ref && handle) {
         const history = await socialThread(ref, handle);
         if (!history) return json({ error: "Refresh the chat list" }, 409);
