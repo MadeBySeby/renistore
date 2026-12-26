@@ -140,6 +140,7 @@ async function history(target: Target) {
   const messages = page.messages.map(m => ({
     out: m.direction === "outgoing", text: m.message || "", at: stamp(m.createdAt),
     viaApi: m.sentVia === "api",
+    viaWorkflow: m.sentVia === "workflow",
     failed:m.direction === "outgoing" && m.deliveryStatus === "failed",
     attachment: !!m.attachments?.length, key: messageKey(m),
     photos: m.attachments?.flatMap((file,i) => isPhoto(file) ? [i] : []) ?? [],

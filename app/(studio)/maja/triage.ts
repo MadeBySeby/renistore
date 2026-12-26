@@ -36,12 +36,13 @@ type Line = {
   photos?: number[];
   failed?: boolean;
   viaApi?: boolean;
+  viaWorkflow?: boolean;
 };
 
 // Mark done closes a turn even when the operator has no reply to send.
 export const boundary = (review?: Review) => (review?.done ? review.key : review?.after);
 export function pendingTurn(messages: Line[], after?: string) {
-  // An API answer to a button resolves only that question. Keep earlier
+  // An automatic answer to a button resolves only that question. Keep earlier
   // requests (including photos) open until a human answers or marks them done.
   // Pair by topic, not adjacency, since two taps can arrive back to back.
   const pending: Line[] = [];
@@ -54,14 +55,15 @@ export function pendingTurn(messages: Line[], after?: string) {
       pending.push(line);
       continue;
     }
-    const prompt = line.viaApi && !line.attachment && prompts.find(p => replies.ka[p.topic] === line.text);
+    const prompt = (line.viaApi || line.viaWorkflow) && !line.attachment &&
+      prompts.find(p => replies.ka[p.topic] === line.text);
     if (!prompt) break;
     let match = -1;
     for (let j = i - 1; j >= 0; j--) {
       const q = messages[j];
       if (q.key === after || line.at - q.at > 150000 || q.attachment || q.failed) break;
       if (q.out) {
-        if (!q.viaApi || !prompts.some(p => replies.ka[p.topic] === q.text)) break;
+        if ((!q.viaApi && !q.viaWorkflow) || !prompts.some(p => replies.ka[p.topic] === q.text)) break;
         continue;
       }
       if (!paired.has(j) && (q.text === prompt.title || q.text === prompt.payload)) {
@@ -70,6 +72,9 @@ export function pendingTurn(messages: Line[], after?: string) {
       }
       if (!prompts.some(p => q.text === p.title || q.text === p.payload)) break;
     }
+    // A direct menu workflow may record only its outgoing answer. In that
+    // case the customer's earlier, unrelated requests are still waiting.
+    if (match < 0 && line.viaWorkflow) continue;
     if (match < 0) break;
     paired.add(match);
   }

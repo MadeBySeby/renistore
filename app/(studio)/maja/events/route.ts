@@ -116,7 +116,7 @@ export async function POST(req: Request) {
     const newer = messages.slice(index + 1);
     if (newer.length && (!prompt || !answer || newer.some(line =>
       line.attachment || line.failed || !prompts.some(other => other !== prompt &&
-        (line.out ? line.viaApi && line.text === replies.ka[other.topic]
+        (line.out ? (line.viaApi || line.viaWorkflow) && line.text === replies.ka[other.topic]
           : line.text === other.title || line.text === other.payload))))) return ack();
     const ref = reference(thread.target);
     const review = marks[ref];
