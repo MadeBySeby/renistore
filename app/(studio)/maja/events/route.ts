@@ -4,7 +4,7 @@ import { equal } from "../meta";
 import { handoff } from "../review";
 import { boundary, classify, flagFor, pendingTurn } from "../triage";
 import { faqEnabled, reference, sendFaq, verifiedTarget } from "../social";
-import { reserveFaq, reviews } from "../storage";
+import { readFaqQuota, reserveFaq, reviews } from "../storage";
 
 export const runtime = "nodejs";
 const { delivery, ordering, greeting } = replies.ka;
@@ -87,12 +87,27 @@ export async function POST(req: Request) {
       : undefined;
     const age = Date.now() - Date.parse(m.createdAt);
     if (!Number.isFinite(age) || age < -10000 || age > 600000) return ack();
-    // Let consecutive messages, edits or another operator's response reach the thread.
-    if (answer && age < 1200) await new Promise(r => setTimeout(r, 1200));
-    const thread = await verifiedTarget(m.platform, m.accountId, m.conversationId);
+    // Button presses are complete choices. For typed questions, allow the
+    // remainder of the short window for edits and consecutive messages.
+    if (answer && !prompt && age < 1200)
+      await new Promise(r => setTimeout(r, 1200 - Math.max(0, age)));
+    const key = createHash("sha256").update(m.id).digest("hex").slice(0,32);
+    const readThread = () => verifiedTarget(m.platform, m.accountId, m.conversationId);
+    // Overlap independent reads. Never consume a send until all checks pass.
+    const [initial, marks, quota] = await Promise.all([
+      readThread(), reviews(), answer && age <= 120000 ? readFaqQuota() : undefined,
+    ]);
+    let thread = initial;
+    if (!thread) return ack();
+    // A fast callback can beat the message list. Only retry a missing
+    // fresh tap, never a send or a message superseded by newer activity.
+    if (prompt && answer && age < 3000 && !thread.chat.messages.some(line => line.key === key) &&
+        (thread.chat.messages.at(-1)?.at ?? 0) < Date.parse(m.createdAt)) {
+      await new Promise(r => setTimeout(r, 180));
+      thread = await readThread();
+    }
     if (!thread || thread.chat.mode !== "standard") return ack();
     const { messages } = thread.chat;
-    const key = createHash("sha256").update(m.id).digest("hex").slice(0,32);
     const index = messages.findIndex(line => line.key === key);
     const last = messages[index];
     if (!last || last.out || Math.abs(Date.now() - last.at) > 610000) return ack();
@@ -104,7 +119,7 @@ export async function POST(req: Request) {
         (line.out ? line.viaApi && line.text === replies.ka[other.topic]
           : line.text === other.title || line.text === other.payload))))) return ack();
     const ref = reference(thread.target);
-    const review = (await reviews())[ref];
+    const review = marks[ref];
     if (review?.done && (review.key === last.key || newer.some(line => line.key === review.key))) return ack();
     const turn = pendingTurn(messages, boundary(review));
     if (!answer || Date.now() - last.at > 120000 || age > 120000 || last.attachment || (prompt ? !matchesTap(last.text) : last.text !== text)) {
@@ -129,7 +144,7 @@ export async function POST(req: Request) {
     if (!welcome && !prompt && messages.some(x => x.out && x.text === answer && last.at - x.at < 15 * 60000)) return ack();
     const scope = welcome ? ["greeting", m.accountId, m.conversationId] : [m.accountId, m.conversationId, m.id];
     const token = createHash("sha256").update(JSON.stringify(scope)).digest("hex");
-    if (await reserveFaq(token) < 0) return ack();
+    if (await reserveFaq(token, quota) < 0) return ack();
     const result = await sendFaq(thread.target, answer, token);
     if (result.status !== 200) await handoff(ref, thread.chat, "failed");
     return ack();

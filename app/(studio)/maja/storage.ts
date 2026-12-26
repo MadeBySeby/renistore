@@ -72,22 +72,28 @@ export const dailyLookupLimit = 20;
 export const reserveLookup = () => reserve("watch-lookups/current", dailyLookupLimit);
 export const reserveDraft = () => reserve("chat-drafts/current", 50);
 // Keep only today's opaque deduplication keys. Never store message text in this ledger.
-export const reserveFaq = (key: string) => reserve("faq-sends/current", 150, key);
+const faqLedger = "faq-sends/current";
+export const readFaqQuota = () => store().getWithMetadata(faqLedger, { type: "text" });
+type QuotaSnapshot = Awaited<ReturnType<typeof readFaqQuota>>;
+export const reserveFaq = (key: string, initial?: QuotaSnapshot) => reserve(faqLedger, 150, key, initial);
 // Serialize local contenders (including concurrent first writes). Across instances
 // the conditional blob write and Zernio's stable Idempotency-Key remain in effect.
 const writing = new Map<string, Promise<void>>();
-function reserve(name: string, limit: number, eventKey?: string) {
-  const attempt = (writing.get(name) ?? Promise.resolve()).then(() => increment(name, limit, eventKey));
+function reserve(name: string, limit: number, eventKey?: string, initial?: QuotaSnapshot) {
+  const attempt = (writing.get(name) ?? Promise.resolve()).then(() => increment(name, limit, eventKey, initial));
   writing.set(name, attempt.then(() => {}, () => {}));
   return attempt;
 }
-async function increment(name: string, limit: number, eventKey?: string) {
+async function increment(name: string, limit: number, eventKey?: string, initial?: QuotaSnapshot) {
   const target = store();
   const day = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Tbilisi",
   }).format(new Date());
   for (let i = 0; i < 4; i++) {
-    const prior = await target.getWithMetadata(name, { type: "text" });
+    // An earlier read is valid only if its conditional write wins. Re-read
+    // on conflict, including two workers racing to create the first ledger.
+    const prior = i === 0 && initial !== undefined
+      ? initial : await target.getWithMetadata(name, { type: "text" });
     const usage = prior && JSON.parse(prior.data);
     if (prior && (!usage || typeof usage.day !== "string" || usage.day > day))
       throw new Error("Invalid quota date");

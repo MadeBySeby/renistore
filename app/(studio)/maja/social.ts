@@ -1,6 +1,5 @@
 import { createHash, createHmac } from "node:crypto";
 import { prompts, replies } from "./replies";
-import { chatImage } from "./chat-image";
 import { equal } from "./meta";
 import { onNetlify, reviews } from "./storage";
 
@@ -123,6 +122,7 @@ export async function socialPhoto(ref:string,handle:string,key:string,slot:strin
   const file=m?.attachments?.[Number(slot)];
   if (!m || !file || !isPhoto(file)) return null;
   const source=file.url || file.payload?.url;
+  const { chatImage } = await import("./chat-image");
   const photo=await chatImage(source).catch(()=>null);
   if(photo || !safeId(m.id)) return photo;
   // Reissue an expired Meta link through the same account's read-only API.
