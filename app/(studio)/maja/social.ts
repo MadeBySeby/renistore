@@ -63,8 +63,12 @@ async function account({ configured, platform }: Source) {
   if (platform === "instagram" || !configured) return configured;
   if (!/^\d+$/.test(configured)) throw Error("Invalid Page");
   const page = await read<Page>("accounts?platform=facebook&limit=100");
-  const matches = page.data.filter(a => a.platform === platform &&
-    a.platformUserId === configured && a.status === "connected");
+  const matches = page.data.filter(a => {
+    if (a.platform !== platform || a.status !== "connected") return false;
+    // Facebook Login can return either a Page ID or <user ID>:page:<Page ID>.
+    const pageId = /^(?:\d+:page:)?(\d+)$/.exec(a.platformUserId)?.[1];
+    return pageId === configured;
+  });
   if (matches.length > 1 || page.pagination?.hasMore) throw Error("Ambiguous Page");
   return matches[0]?.id;
 }
