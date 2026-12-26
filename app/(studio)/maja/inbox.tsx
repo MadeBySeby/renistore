@@ -22,6 +22,7 @@ import {
 } from "react-icons/fi";
 import { FaFacebookMessenger, FaInstagram, FaStore } from "react-icons/fa";
 import { WatchLookup } from "./lookup";
+import { SocialInbox } from "./social-inbox";
 import {
   act,
   available,
@@ -193,7 +194,9 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
     suiteUrl: "",
     facebook: false,
     lookupLimit: 0,
+    social: false,
   });
+  const [social, setSocial] = useState(false);
   const [lookup, setLookup] = useState<string | null>(null);
   const [active, setActive] = useState(demo ? "dea103" : "");
   const [tab, setTab] = useState<number>(0);
@@ -245,6 +248,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
       setConfig(data.settings);
       setSigned(true);
       if (initial) {
+        setSocial(focus === "social" && !!data.settings.social);
         if (focus === "watch" && data.settings.lookupLimit) setLookup("");
         const direct =
           focus && data.rows.find((x: Row) => x.ticket.id === focus);
@@ -268,7 +272,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
   useEffect(() => {
     if (!signed || demo || busy) return;
     const reloadVisible = () => {
-      if (!document.hidden) void refresh();
+      if (!document.hidden && !social) void refresh();
     };
     const poll = setInterval(reloadVisible, 20000);
     document.addEventListener("visibilitychange", reloadVisible);
@@ -279,7 +283,7 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
       document.removeEventListener("visibilitychange", reloadVisible);
       window.removeEventListener("hashchange", focus);
     };
-  }, [busy, demo, signed, tab]);
+  }, [busy, demo, signed, tab, social]);
   async function sync(manual = false) {
     if (syncing.current || busy || !signed || !config.igSync || demo) return;
     syncing.current = true;
@@ -303,7 +307,9 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
   }
   useEffect(() => {
     if (!signed || demo || !config.igSync) return;
-    const check = () => { if (!document.hidden) void sync(); };
+    const check = () => {
+      if (!document.hidden && location.hash !== "#social") void sync();
+    };
     check();
     const id = window.setInterval(check, 90000);
     return () => window.clearInterval(id);
@@ -428,6 +434,8 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
         {banner}
       </main>
     );
+  if (social && config.social && !demo)
+    return <SocialInbox logo={logo()} suite={config.suiteUrl} />;
   return (
     <div className={"desk " + (detail ? "detail" : "")}>
       <header>
@@ -509,6 +517,11 @@ export default function Inbox({ sample = "" }: { sample?: string }) {
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
+          {!demo && config.social && (
+            <a className="secondary social-open" href="#social">
+              <FiInbox /> Live messages <FiExternalLink />
+            </a>
+          )}
           {!demo && !!config.lookupLimit && (
             <button className="secondary" onClick={() => setLookup("")}>
               <FiSearch /> Watch lookup

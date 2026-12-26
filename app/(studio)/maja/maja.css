@@ -895,3 +895,19 @@ summary {
 .lookup-text strong { font-size: 14px; }
 .lookup-text p { user-select: text; line-height: 1.6; }
 .lookup-text p[lang="zh-Hans"] { font-size: 18px; }
+
+.social-open, .social a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 9px;
+}
+.social header a { color: white; }
+.social .rest strong { display: block; }
+.social .top h2 { overflow-wrap: anywhere; }
+.social .chat { flex: 1; overflow: hidden; padding-bottom: 18px; }
+.social .history { max-height: none; }
+.social .rail > a, .social .chat > a { padding: 9px; }

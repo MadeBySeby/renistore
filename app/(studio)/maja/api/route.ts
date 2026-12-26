@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { syncInstagram } from "../instagram";
+import { socialEnabled, socialInbox } from "../social";
 import { equal } from "../meta";
 import { watchLookup, watchLookupEnabled } from "../watch-lookup";
 import { dailyLookupLimit } from "../storage";
@@ -31,6 +32,10 @@ const json = (body: unknown, status = 200) =>
 export async function GET(req: NextRequest) {
   if (!authorized(req)) return json({ error: "Sign in" }, 401);
   try {
+    if (req.nextUrl.searchParams.has("social")) {
+      if (!socialEnabled()) return json({ error: "Social inbox disabled" }, 404);
+      return json(await socialInbox(req.nextUrl.searchParams.get("social")));
+    }
     const p = req.nextUrl.searchParams.get("photo");
     if (p) {
       const img = await getPhoto(p);
@@ -44,6 +49,7 @@ export async function GET(req: NextRequest) {
       rows: await list(req.nextUrl.searchParams.get("focus")),
       settings: {
         ...settings(),
+        social: socialEnabled(),
         lookupLimit: watchLookupEnabled() ? dailyLookupLimit : 0,
       },
     });
