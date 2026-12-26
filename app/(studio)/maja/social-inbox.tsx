@@ -1091,7 +1091,7 @@ export function SocialInbox({
                   <FiZap />
                   <span>
                     {tr(
-                      "Only delivery estimates and ordering instructions are automatic. Review GPT drafts before sending.",
+                      "Automatic replies cover greetings, delivery estimates and ordering instructions. Review GPT drafts before sending.",
                     )}
                   </span>
                 </div>

@@ -7,13 +7,17 @@ import { faqEnabled, reference, sendFaq, verifiedTarget } from "../social";
 import { reserveFaq, reviews } from "../storage";
 
 export const runtime = "nodejs";
-const { delivery, ordering } = replies.ka;
+const { delivery, ordering, greeting } = replies.ka;
+// Match the entire message before clean() strips introductory words.
+const isHello = (text: string) =>
+  /^(?:გამარჯობათ?|gamarjobat?)(?:[!.,?…\s]|👋(?:\p{Emoji_Modifier}|\uFE0F)?)*$/u.test(text.trim().toLowerCase());
 const clean = (s: string) => s.toLowerCase().trim().replace(/[?!.,…？\s]+$/u, "")
   .replace(/^(?:გამარჯობა|სალამი|gamarjoba|salami|hello|hi)[,.!\s]+/u, "").replace(/\s+/g, " ");
 
 // Match complete general questions only. Never let a keyword inside a price,
 // existing order, complaint, photo, or compound question trigger a send.
 function faq(text: string) {
+  if (isHello(text)) return greeting;
   const q = clean(text);
   if (/^(?:როდის|რამდენ ?ხანში|რა ვადაში|რამდენ დღეში) (?:ჩამოვა|ჩამოდის|ჩამომივა)(?: საათი)?$|^(?:საათი )?(?:რამდენ ?ხანში|როდის) (?:ჩამოვა|ჩამოდის|ჩამომივა)$|^(?:ჩამოსვლის ვადა|რა დრო სჭირდება ჩამოსვლას|რამდენი დღე სჭირდება ჩამოსვლას|მიწოდების ვადა)$/.test(q) ||
       /^(?:rodis|ramden ?xanshi|ramden dgeshi|ra vadashi) (?:chamova|chamodis|chamomiva)(?: saati)?$/.test(q)) return delivery;
@@ -74,12 +78,19 @@ export async function POST(req: Request) {
       return ack();
     }
     const prev = turn.at(-2);
-    if (prev && (prev.failed || prev.attachment || !/^(გამარჯობა|სალამი|hi|hello|gamarjoba|salami)$/.test(clean(prev.text)) || turn.length > 2)) {
+    const followsHello = prev && (isHello(prev.text) || /^(სალამი|hi|hello|salami)$/.test(clean(prev.text)));
+    if (prev && (prev.failed || prev.attachment || !followsHello || turn.length > 2)) {
       await handoff(ref, thread.chat, flagFor(classify(turn)) ?? "unclear");
       return ack();
     }
-    if (messages.some(x => x.out && x.text === answer && last.at - x.at < 15 * 60000)) return ack();
-    const token = createHash("sha256").update(JSON.stringify([m.accountId,m.conversationId,m.id])).digest("hex");
+    // A greeting is once per chat. Skip incomplete histories and do not greet
+    // again in the middle of a live exchange with the team.
+    const welcome = answer === greeting;
+    if (welcome && (thread.chat.more || messages.some(x => x.out &&
+        (x.text === greeting || last.at - x.at < 15 * 60000)))) return ack();
+    if (!welcome && messages.some(x => x.out && x.text === answer && last.at - x.at < 15 * 60000)) return ack();
+    const scope = welcome ? ["greeting", m.accountId, m.conversationId] : [m.accountId, m.conversationId, m.id];
+    const token = createHash("sha256").update(JSON.stringify(scope)).digest("hex");
     if (await reserveFaq(token) < 0) return ack();
     const result = await sendFaq(thread.target, answer, token);
     if (result.status !== 200) await handoff(ref, thread.chat, "failed");

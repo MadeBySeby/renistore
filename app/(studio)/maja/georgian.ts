@@ -58,8 +58,8 @@ export const georgian: Record<string, string> = {
   "Up next": "რიგშია",
   "chats still to check. Open them for details.": "ჩატი ჯერ შესამოწმებელია. დეტალებისთვის გახსენი.",
   "All recent conversations have replies or are marked done.": "ყველა ბოლო ჩატს უპასუხე ან დახურე.",
-  "Only delivery estimates and ordering instructions are automatic. Review GPT drafts before sending.":
-    "ავტომატური პასუხი ვრცელდება მხოლოდ ჩამოსვლის ვადასა და შეკვეთის წესზე. GPT-ის მონახაზი გაგზავნამდე შეამოწმე.",
+  "Automatic replies cover greetings, delivery estimates and ordering instructions. Review GPT drafts before sending.":
+    "ავტომატური პასუხი ჩართულია მისალმებაზე, ჩამოსვლის ვადასა და შეკვეთის წესზე. GPT-ის მონახაზი გაგზავნამდე შეამოწმე.",
   "Just now": "ახლახან",
   Connected: "დაკავშირებულია",
   "Latest 30 chats": "ბოლო 30 ჩატი",
