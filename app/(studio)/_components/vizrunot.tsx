@@ -29,7 +29,7 @@ export function VizrunotScreens({ locale, eager = false, fullSize = false }: Pro
 
 export function VizrunotSpotlight({ locale }: Props) {
   return (
-    <Link className="studio-spotlight" href={studioPath(locale, vizrunot.link.page)}>
+    <Link prefetch className="studio-spotlight" href={studioPath(locale, vizrunot.link.page)}>
       <VizrunotScreens locale={locale} eager />
       <div className="spotlight-label">
         <Image src="/studio-assets/vizrunot/icon.svg" width={44} height={44} alt="" unoptimized />

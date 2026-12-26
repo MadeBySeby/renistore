@@ -29,7 +29,7 @@ export function Home({ locale }: LocaleProps) {
           <h1 id="home-title">{copy.homeTitle}</h1>
           <p>{copy.homeIntro}</p>
           <div className="studio-about-links">
-            <Link className="studio-button" href={studioPath(locale, "/portfolio")}>{copy.viewPortfolio}<FiArrowRight aria-hidden="true" /></Link>
+            <Link prefetch={false} className="studio-button" href={studioPath(locale, "/portfolio")}>{copy.viewPortfolio}<FiArrowRight aria-hidden="true" /></Link>
             <Link prefetch={false} className="studio-link" href={studioPath(locale, "/about")}>{copy.aboutTitle}</Link>
           </div>
         </div>
@@ -38,7 +38,7 @@ export function Home({ locale }: LocaleProps) {
       <section className="studio-work" aria-labelledby="current-projects-title">
         <div className="studio-section-heading">
           <h2 id="current-projects-title">{copy.professional}</h2>
-          <Link href={studioPath(locale, "/portfolio")} className="studio-link">{copy.allProjects}</Link>
+          <Link prefetch={false} href={studioPath(locale, "/portfolio")} className="studio-link">{copy.allProjects}</Link>
         </div>
         <ProjectGroup group="professional" locale={locale} home />
       </section>

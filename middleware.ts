@@ -43,6 +43,16 @@ export async function middleware(request: NextRequest) {
 
   if (isPortfolioHost && pathname === portfolioPath) return NextResponse.next();
 
+  // Canonicalize public links at the edge without starting the Next.js server.
+  if (isPortfolioHost && pathname.endsWith("/") && pathname.length > 1) {
+    const canonical = pathname.slice(0, -1);
+    if (studioPages.has(canonical) || georgianStudioPages.has(canonical)) {
+      const url = request.nextUrl.clone();
+      url.pathname = canonical;
+      return NextResponse.redirect(url, 308);
+    }
+  }
+
   // /ka is also a store route. Only MadeBySeby can use the static studio copies.
   const georgianStudioPage = georgianStudioPages.get(pathname);
   if (georgianStudioPage && !isPortfolioHost) return NextResponse.next();

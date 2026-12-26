@@ -73,7 +73,7 @@ export default function ProjectCard({
         )}
         {link && ("page" in link ? (
           <div className="project-actions">
-            <Link className="studio-link project-detail-link" href={studioPath(locale, link.page)} aria-label={`${label} · ${project.title}`}>
+            <Link prefetch className="studio-link project-detail-link" href={studioPath(locale, link.page)} aria-label={`${label} · ${project.title}`}>
               {label}
             </Link>
             {project.appStore && (
