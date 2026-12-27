@@ -1,4 +1,3 @@
-import sharp from "sharp";
 import { onNetlify, reserveLookup } from "./storage";
 
 export const watchLookupEnabled = () =>
@@ -136,6 +135,7 @@ async function prepareImage(value: unknown) {
   )
     return null;
   try {
+    const { default: sharp } = await import("sharp");
     const bytes = Buffer.from(value.slice(value.indexOf(",") + 1), "base64");
     const jpeg = await sharp(bytes, {
       limitInputPixels: 4_000_000,

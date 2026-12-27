@@ -2,6 +2,7 @@ import { createHash, createHmac } from "node:crypto";
 import { prompts, replies } from "./replies";
 import { equal } from "./meta";
 import { onNetlify, reviews } from "./storage";
+import { summarize } from "./triage";
 
 const base = "https://api.zernio.com/v2/";
 const hour = 3600_000;
@@ -89,14 +90,14 @@ function issue(target: Target) {
   const body = Buffer.from(JSON.stringify({ ...target, until: Date.now() + 15 * 60_000 })).toString("base64url");
   return body + "." + sign(body);
 }
-async function resolve(ref: string, handle: string): Promise<Target | null> {
+async function resolve(ref: string, handle: string, lookup = account): Promise<Target | null> {
   if (!socialEnabled() || typeof handle !== "string" || handle.length > 800) return null;
   const [body, signature, extra] = handle.split(".");
   if (!body || !signature || extra !== undefined || !equal(sign(body), signature)) return null;
   const t = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
   const source = accounts().find(a => a.platform === t.platform);
   if (!source || !safeId(t.id) || !safeId(t.accountId) || !(t.until > Date.now()) ||
-      ref !== reference(t) || (await account(source)) !== t.accountId) return null;
+      ref !== reference(t) || (await lookup(source)) !== t.accountId) return null;
   return t;
 }
 
@@ -166,6 +167,36 @@ export type SocialHistory = Awaited<ReturnType<typeof history>>;
 export async function socialThread(ref: string, handle: string) {
   const target = await resolve(ref, handle);
   return target ? history(target) : null;
+}
+
+// One authenticated request, one fresh Page check for all Messenger rows.
+// Verify each signed selection independently and never return raw messages here.
+export async function socialSummaries(raw: string) {
+  if (raw.length > 4000) return null;
+  let items: unknown;
+  try {
+    items = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  const validRef = (id: unknown) => typeof id === "string" && /^[a-f0-9]{32}$/.test(id);
+  if (!Array.isArray(items) || !items.length || items.length > 4 ||
+      !items.every(t => validRef(t?.ref) && typeof t.handle === "string" &&
+        (t.after === undefined || validRef(t.after))) ||
+      new Set(items.map(t => t.ref)).size !== items.length) return null;
+
+  let page: ReturnType<typeof account> | undefined;
+  const lookup = (source: Source) => source.platform === "facebook"
+    ? (page ??= account(source)) : account(source);
+  return Promise.all(items.map(async ({ ref, handle, after }) => {
+    try {
+      const target = await resolve(ref, handle, lookup);
+      if (target) return { ref, summary: summarize((await history(target)).messages, after) };
+    } catch {
+      // An unavailable conversation must not hide the other results.
+    }
+    return { ref, summary: null };
+  }));
 }
 
 export async function socialInbox(focus: string | null) {

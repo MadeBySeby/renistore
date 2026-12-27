@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { syncInstagram } from "../instagram";
-import { replySocial, socialEnabled, socialInbox, socialPhoto, socialThread } from "../social";
+import { replySocial, socialEnabled, socialInbox, socialPhoto, socialSummaries, socialThread } from "../social";
 import { summarize } from "../triage";
 import { reviewAction } from "../review";
 import { draftReply } from "../draft";
@@ -32,11 +32,28 @@ const headers = {
 };
 const json = (body: unknown, status = 200) =>
   NextResponse.json(body, { status, headers });
+async function inbox(focus: string | null) {
+  const live = focus === "social" && socialEnabled();
+  return {
+    rows: live ? [] : await list(focus),
+    socialPage: live ? await socialInbox(null) : undefined,
+    settings: {
+      ...settings(),
+      social: socialEnabled(),
+      lookupLimit: watchLookupEnabled() ? dailyLookupLimit : 0,
+    },
+  };
+}
 export async function GET(req: NextRequest) {
   if (!authorized(req)) return json({ error: "Sign in" }, 401);
   try {
     if (req.nextUrl.searchParams.has("social")) {
       if (!socialEnabled()) return json({ error: "Social inbox disabled" }, 404);
+      const batch = req.headers.get("x-maja-summaries");
+      if (batch !== null) {
+        const summaries = await socialSummaries(batch);
+        return summaries ? json({ summaries }) : json({ error: "Invalid batch" }, 400);
+      }
       const ref = req.nextUrl.searchParams.get("social");
       const handle = req.headers.get("x-maja-thread");
       const image = req.nextUrl.searchParams.get("image");
@@ -63,17 +80,7 @@ export async function GET(req: NextRequest) {
           })
         : json({}, 404);
     }
-    const focus = req.nextUrl.searchParams.get("focus");
-    const live = focus === "social" && socialEnabled();
-    return json({
-      rows: live ? [] : await list(focus),
-      socialPage: live ? await socialInbox(null) : undefined,
-      settings: {
-        ...settings(),
-        social: socialEnabled(),
-        lookupLimit: watchLookupEnabled() ? dailyLookupLimit : 0,
-      },
-    });
+    return json(await inbox(req.nextUrl.searchParams.get("focus")));
   } catch {
     return json({ error: "Inbox unavailable. Check storage." }, 503);
   }
@@ -92,14 +99,17 @@ export async function POST(req: NextRequest) {
     const text = await req.text();
     if (text.length > 3300000) return json({}, 413);
     const b = JSON.parse(text);
-    if (b.login) {
+    if (b.login !== undefined) {
       const key = keys().find(
         (k) => typeof b.login === "string" && equal(k, b.login),
       );
       if (!key || !ready())
         return json({ error: "Access unavailable. Check setup or key." }, 401);
       const exp = String(Date.now() + 43200000);
-      const res = json({ ok: true });
+      const res = json({
+        ok: true,
+        inbox: b.openSocial === true && socialEnabled() ? await inbox("social") : undefined,
+      });
       res.cookies.set(cookie, exp + "." + sign(exp, key), {
         httpOnly: true,
         sameSite: "strict",

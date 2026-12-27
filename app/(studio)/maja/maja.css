@@ -6,7 +6,7 @@
 }
 @font-face {
   font-family: Georgian;
-  src: url(/studio-assets/noto-georgian-regular.ttf);
+  src: url(/studio-assets/noto-georgian-regular.woff2) format("woff2");
   font-display: swap;
 }
 * {
@@ -707,11 +707,6 @@ summary {
     border-top: 1px solid var(--line);
     padding-bottom: 48px;
   }
-  input,
-  textarea,
-  select {
-    font-size: 16px;
-  }
   .sim {
     overflow-x: auto;
     flex-wrap: nowrap;
@@ -1167,7 +1162,6 @@ header .maja-language, .login .maja-language { min-width:38px; padding:6px; heig
   .login form, .modal { max-height:100%; gap:14px; padding:20px; }
   .login .primary, .login input { min-height:48px; font-size:16px; }
   .login a { display:flex; align-items:center; min-height:44px; }
-  .desk button, .desk a, .login button { touch-action:manipulation; }
   .desk > header { height:56px; padding-inline:16px 6px; gap:4px; }
   .desk > header button, .login .maja-language, .desk .top button, .desk .top a,
   .chat-viewer header button, .lookup-top button, .rail-head .line button,
@@ -1302,6 +1296,18 @@ header .maja-language, .login .maja-language { min-width:38px; padding:6px; heig
   .sales.detail > header { display:none; }
 }
 
+@media (max-width: 920px), (any-pointer: coarse) {
+  :is(.desk, .login, .modal, .overlay, dialog) {
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  /* Smaller controls can trigger a focus zoom, including in landscape. */
+  :is(.desk, .login, .modal, .overlay, dialog) :is(input, textarea, select),
+  .desk .rail-head .search input {
+    font-size: max(16px, 1rem);
+  }
+}
 /* Keep complete lines of editable text and room to read on short viewports. */
 @container mobile-chat (height < 620px) {
   .social .compose textarea { max-height:112px; }

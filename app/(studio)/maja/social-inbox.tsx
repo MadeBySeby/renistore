@@ -147,7 +147,14 @@ export function SocialInbox({
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(false);
   const [retry, reload] = useState(0);
-  const [cache, setCache] = useState<Record<string, Loaded>>({});
+  const [cache, renderCache] = useState<Record<string, Loaded>>({});
+  // Network reads can finish between a render and its effects. Keep their
+  // immutable results available immediately so stale effects can't queue them twice.
+  const received = useRef(cache);
+  function setCache(update: (old: typeof cache) => typeof cache) {
+    received.current = update(received.current);
+    renderCache(received.current);
+  }
   const [localLookup, setLocalLookup] = useState(false);
   const [expanded, expand] = useState("");
   const [readingOlder, setReadingOlder] = useState(false);
@@ -163,6 +170,7 @@ export function SocialInbox({
   const [marking, setMarking] = useState("");
   const pending = useRef(new Set<string>());
   const reads = useRef(new Map<string, AbortController>());
+  const batch = useRef<AbortController | null>(null);
   const selected = data.rows.find((t) => t.ref === focus);
   const draft = drafts[focus] ?? empty;
   const entry = cache[focus];
@@ -176,7 +184,7 @@ export function SocialInbox({
     setData((d) => ({ ...d, rows: d.rows.map((r) => (r.ref === id ? { ...r, review } : r)) }));
   }
 
-  async function load(row: Row, force = false, lite = false) {
+  async function load(row: Row, force = false) {
     const id = row.ref;
     const prev = reads.current.get(id);
     if (prev && !force) return;
@@ -187,11 +195,7 @@ export function SocialInbox({
     try {
       const after = boundary(row.review);
       const res = await fetch(endpoint + encodeURIComponent(id), {
-        headers: {
-          "X-Maja-Thread": row.handle,
-          ...(lite ? { "X-Maja-Summary": "1" } : {}),
-          ...(lite && after ? { "X-Maja-After": after } : {}),
-        },
+        headers: { "X-Maja-Thread": row.handle },
         cache: "no-store",
         signal,
         redirect: "error",
@@ -202,8 +206,9 @@ export function SocialInbox({
       }
       if (!res.ok) throw Error("Unavailable");
       const result = await res.json();
-      if (!signal.aborted && (result.history || result.summary)) {
-        const summary: Summary = result.summary ?? summarize(result.history.messages, after);
+      if (!result.history) throw Error("Unavailable");
+      if (!signal.aborted) {
+        const summary = summarize(result.history.messages, after);
         setCache((old) => ({
           ...old,
           [id]: { history: result.history, summary, checked: Date.now(), stamp: version(row) },
@@ -220,6 +225,54 @@ export function SocialInbox({
     }
   }
 
+  async function loadSummaries(rows: Row[]) {
+    const controller = new AbortController();
+    batch.current = controller;
+    const { signal } = controller;
+    const results = new Map<string, Summary>();
+    try {
+      const res = await fetch(endpoint, {
+        headers: {
+          "X-Maja-Summaries": JSON.stringify(rows.map(({ ref, handle, review }) => ({
+            ref, handle, after: boundary(review),
+          }))),
+        },
+        cache: "no-store", signal, redirect: "error", priority: "low",
+      });
+      if (res.status === 401) {
+        location.reload();
+        return;
+      }
+      if (res.ok) {
+        const { summaries } = await res.json();
+        for (const { ref, summary } of summaries) if (summary) results.set(ref, summary);
+      }
+    } catch {
+      // Missing summaries are marked for retry below.
+    } finally {
+      if (batch.current === controller) batch.current = null;
+    }
+    if (signal.aborted) return;
+    const checked = Date.now();
+    // A tap or a provider update can overtake a low-priority batch.
+    const candidates = rows.filter(row => {
+      if (row.ref === active.current || reads.current.has(row.ref)) return false;
+      const current = previous.current.rows.find(item => item.ref === row.ref);
+      return current && version(current) === version(row);
+    });
+    setCache(old => {
+      const next = { ...old };
+      for (const row of candidates) {
+        const id = row.ref;
+        const stamp = version(row);
+        if (old[id]?.history && old[id].stamp === stamp && !old[id].error) continue;
+        const summary = results.get(id);
+        next[id] = summary ? { summary, stamp, checked } : { ...old[id], error: true, stamp, checked };
+      }
+      return next;
+    });
+  }
+
   useEffect(() => {
     const requests = reads.current;
     active.current = direct;
@@ -231,24 +284,29 @@ export function SocialInbox({
     return () => {
       for (const c of requests.values()) c.abort();
       requests.clear();
+      batch.current?.abort();
+      batch.current = null;
     };
   }, [initial, direct]);
 
-  // The provider's unread count includes already-answered turns. Read direction
-  // and topic only for new/changed rows, with two background reads at most.
+  // The provider reads the same 40 messages to compute a summary. For the two
+  // newest chats reuse that read on tap. Other chats only need status badges.
   useEffect(() => {
-    if (document.hidden) return;
-    for (const row of data.rows) {
-      if (reads.current.size >= 2) break;
+    if (document.hidden || cache !== received.current) return;
+    const summaries: Row[] = [];
+    for (const [index, row] of data.rows.entries()) {
+      if (reads.current.has(row.ref)) continue;
       const item = cache[row.ref];
-      if (row.ref === focus && !item?.history && (!item?.error || Date.now() - item.checked > 15000)) {
-        void load(row);
-      } else if (
-        row.ref !== focus &&
-        (!item || item.stamp !== version(row) || (item.error && Date.now() - item.checked > 30000))
-      )
-        void load(row, false, true);
+      const changed = !item || item.stamp !== version(row);
+      const retryDue = item?.error && Date.now() - item.checked > (row.ref === focus ? 15000 : 30000);
+      if (row.ref === focus) {
+        if (changed || retryDue || (!item.history && !item.error)) void load(row);
+      } else if (changed || retryDue) {
+        if (index < 2) void load(row);
+        else if (summaries.length < 4) summaries.push(row);
+      }
     }
+    if (summaries.length && !batch.current) void loadSummaries(summaries);
   }, [data, cache, focus]);
   // Follow the conversation while the keyboard, composer or photo preview
   // changes size. Leave someone reading an earlier message where they are.
@@ -325,7 +383,7 @@ export function SocialInbox({
         setError(false);
         if (row && (force || row.at !== old?.at || row.preview !== old.preview || ++ticks >= 3)) {
           ticks = 0;
-          void load(row, force || row.at !== old?.at);
+          void load(row, force || !old || version(row) !== version(old));
         }
       } catch {
         if (!signal.aborted) setError(true);
@@ -361,8 +419,11 @@ export function SocialInbox({
     } else nav.replaceState(nav.state?.majaThread ? { majaThread: true } : null, "", target);
     active.current = row?.ref ?? "";
     select(active.current);
-    if (row && (!cache[row.ref]?.history || Date.now() - (cache[row.ref]?.checked || 0) > 2000))
-      void load(row, true);
+    if (row) {
+      const item = received.current[row.ref];
+      if (!item?.history || item.error || item.stamp !== version(row) || Date.now() - item.checked > 8000)
+        void load(row);
+    }
   }
   // A swipe back closes a mobile chat. Jumping to the next unanswered
   // chat replaces the same history entry instead of building a back stack.
@@ -375,7 +436,7 @@ export function SocialInbox({
       active.current = id;
       select(id);
       const row = previous.current.rows.find((r) => r.ref === id);
-      if (row) void load(row, true);
+      if (row) void load(row);
       else if (id) reload((n) => n + 1);
     }
     window.addEventListener("hashchange", navigate);
@@ -714,7 +775,7 @@ export function SocialInbox({
             </small>
           )}
           <div className="threads" ref={threads}>
-            {visible.map(tile)}
+            {(!mobile || !focus) && visible.map(tile)}
             {!visible.length && (
               <div className="nothing">
                 <FiInbox />

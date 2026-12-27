@@ -60,12 +60,12 @@ const stages = {
   done: "Closed",
 };
 const tabs = ["Inbox", "Photo checks", "Orders"] as const;
-const time = (ms: number) =>
-  new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Tbilisi",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(ms);
+const clock = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Tbilisi",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const time = (ms: number) => clock.format(ms);
 function channelIcon(channel: Channel) {
   const Icon = channels[channel];
   return (
@@ -118,9 +118,18 @@ function seed(photo: string): Row[] {
     alert: false,
   }));
 }
+declare global {
+  interface Window {
+    majaOpening?: Promise<Response | null>;
+  }
+}
 async function call(path = "", body?: object) {
-  const res = await fetch("/maja/api" + path, {
+  const opening = window.majaOpening;
+  delete window.majaOpening;
+  const early = opening && !body && path === "?focus=social" ? await opening : null;
+  const res = early ?? await fetch("/maja/api" + path, {
     cache: "no-store",
+    redirect: "error",
     ...(body
       ? {
           method: "POST",
@@ -251,14 +260,16 @@ function InboxContent({ sample }: { sample: string }) {
     timer.current = window.setTimeout(() => setMessage(""), 6400);
   }
   const timer = useRef<number>(0);
-  async function refresh(initial = false) {
+  async function refresh(initial = false, login?: string) {
     if (demo) return;
     const n = ++refreshId.current;
     const hash = location.hash.slice(1);
     const focus =
       !hash || /^social\/[0-9a-f]{32}$/.test(hash) ? "social" : hash;
     try {
-      const data = await call("?focus=" + encodeURIComponent(focus));
+      const signedIn = login === undefined ? null : await call("", { login, openSocial: focus === "social" });
+      if (signedIn) setAccess("");
+      const data = signedIn?.inbox ?? await call("?focus=" + encodeURIComponent(focus));
       if (n !== refreshId.current) return;
       setRows(data.rows);
       setConfig(data.settings);
@@ -455,9 +466,7 @@ function InboxContent({ sample }: { sample: string }) {
             e.preventDefault();
             setBusy(true);
             try {
-              await call("", { login: access.trim() });
-              setAccess("");
-              await refresh(true);
+              await refresh(true, access.trim());
             } catch (e) {
               flash(errorMsg(e));
             } finally {
