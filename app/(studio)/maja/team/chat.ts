@@ -219,7 +219,12 @@ export async function mobileChat(b: Record<string, unknown>) {
   check(last && last.key === b.key, 409);
   if (b.op === "chat.mark") {
     const state = b.state;
-    check(state === "sold" || state === "done" || state === "open");
+    check(
+      state === "sold" ||
+        state === "awaitingOrder" ||
+        state === "done" ||
+        state === "open",
+    );
     const review = await updateReview(ref, (old) => {
       if (old && old.at > last.at) throw new Invalid(409);
       const previous = old?.key === last.key ? old : { after: boundary(old) };
@@ -229,6 +234,7 @@ export async function mobileChat(b: Record<string, unknown>) {
         at: last.at,
         done: state !== "open",
         sold: state === "sold",
+        awaitingOrder: state === "awaitingOrder",
       };
     });
     return ok({

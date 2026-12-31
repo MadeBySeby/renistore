@@ -129,7 +129,7 @@ async function reviewSnapshot() {
   const prior = await store().getWithMetadata(reviewName, {type:"text"});
   const entries = prior ? open<Reviews>(reviewName, prior.data) : {};
   for (const [id,item] of Object.entries(entries)) {
-    if (item.at < Date.now() - 30 * 86400000) delete entries[id];
+    if (!item.done && item.at < Date.now() - 30 * 86400000) delete entries[id];
   }
   return {entries, etag:prior?.etag};
 }

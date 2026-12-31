@@ -57,6 +57,7 @@ async function notify(event: TeamEvent) {
       body: {
         created: "ახალი შეკვეთა",
         paid: "გადახდა დადასტურდა",
+        halfPaid: "შეკვეთის ნახევარი გადახდილია",
         unpaid: "გადახდის სტატუსი შეიცვალა",
         stage: "შეკვეთის ეტაპი შეიცვალა",
         deleted: "შეკვეთა წაიშალა",

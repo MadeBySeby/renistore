@@ -22,6 +22,7 @@ export type Order = {
   version: number;
   customer: string;
   customerInfo?: string;
+  customerChannel?: "Instagram" | "Messenger";
   product: string;
   model: string;
   link: string;
@@ -30,6 +31,7 @@ export type Order = {
   price: string;
   note: string;
   paid: boolean;
+  halfPaid?: boolean;
   stage: (typeof stages)[number];
   updated: number;
   created: number;
@@ -37,7 +39,7 @@ export type Order = {
 export type TeamEvent = {
   seq: number;
   order: string;
-  action: "created" | "paid" | "unpaid" | "stage" | "deleted";
+  action: "created" | "paid" | "halfPaid" | "unpaid" | "stage" | "deleted";
   actor: string;
 };
 export type State = {
@@ -53,8 +55,10 @@ export const empty = (): State => ({
   revision: 0,
 });
 export class Invalid extends Error {
-  status: number; constructor(status = 400) {
-    super("Invalid record"); this.status=status;
+  status: number;
+  constructor(status = 400) {
+    super("Invalid record");
+    this.status = status;
   }
 }
 export function check(ok: unknown, status = 400): asserts ok {
@@ -143,6 +147,18 @@ export function change(
       const p = old.products.find((v) => v.id === b.product);
       check((o && o.product === b.product) || p, 409);
       check(typeof b.paid === "boolean" && stages.some((s) => s === b.stage));
+      check(b.halfPaid === undefined || typeof b.halfPaid === "boolean");
+      // Older clients only know paid. Preserve deposits on a stage-only edit.
+      const halfPaid = !b.paid && (b.halfPaid ?? o?.halfPaid ?? false);
+      const customer = field(b.customer, 120, true);
+      const customerChannel =
+        b.customerChannel ??
+        (o?.customer === customer ? o.customerChannel : undefined);
+      check(
+        customerChannel === undefined ||
+          customerChannel === "Instagram" ||
+          customerChannel === "Messenger",
+      );
       const original = o || {
         product: p!.id,
         model: p!.name,
@@ -155,20 +171,24 @@ export function change(
         ...original,
         id,
         version: (o?.version ?? 0) + 1,
-        customer: field(b.customer, 120, true),
+        customer,
+        customerChannel,
         customerInfo: field(b.customerInfo ?? o?.customerInfo ?? "", 600),
         price: amount(b.price),
         note: field(b.note, 600),
         paid: b.paid,
+        halfPaid,
         stage: b.stage as Order["stage"],
         updated: now,
       });
       action = !o
         ? "created"
-        : o.paid !== b.paid
+        : o.paid !== b.paid || !!o.halfPaid !== halfPaid
           ? b.paid
             ? "paid"
-            : "unpaid"
+            : halfPaid
+              ? "halfPaid"
+              : "unpaid"
           : o.stage !== b.stage
             ? "stage"
             : undefined;

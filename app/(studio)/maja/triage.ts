@@ -10,6 +10,7 @@ export type Review = {
   reason?: Reason;
   done?: boolean;
   sold?: boolean;
+  awaitingOrder?: boolean;
   mail?: "pending" | "sent" | "failed";
   claim?: string;
 };
@@ -144,10 +145,16 @@ export function flagFor(topic: Topic): Reason | undefined {
 
 export function summarize(messages: Line[], after?: string) {
   const last = messages.at(-1);
+  // A manual phase ends on the next incoming message, even if an automatic
+  // reply follows it. Our own follow-ups leave that phase in place.
+  const marker = after ? messages.findIndex(m => m.key === after) : -1;
+  const quietAfter = after && messages.length && messages.slice(marker + 1).every(m => m.out)
+    ? after : undefined;
   const turn = pendingTurn(messages, after);
   const open = turn.find((m) => !m.out) ?? turn[0];
   return {
     last: last?.key,
+    quietAfter,
     photo: !!last?.photos?.length,
     pendingPhoto: turn.some((m) => !m.out && m.photos?.length),
     at: last?.at || 0,
@@ -166,7 +173,7 @@ export function withReview(summary: Summary, review?: Review) {
     review.at <= summary.at
       ? review
       : undefined;
-  const done = !!(match?.done && match.key === summary.last);
+  const done = !!review?.done && (review.key === summary.last || review.key === summary.quietAfter);
   const reason = done ? undefined : (match?.reason ?? (summary.topic && flagFor(summary.topic)));
   return { ...summary, pending: !!summary.topic && !done, done, reason, mail: match?.mail };
 }
