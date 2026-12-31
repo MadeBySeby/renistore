@@ -5,6 +5,15 @@ import type { Review } from "./triage";
 
 const store = () => getStore({ name: "maja-inbox", consistency: "strong" });
 export const onNetlify = () => process.env.MAJA_STORAGE === "netlify";
+// A missing blob GET can hang on the host while draining the 404 body.
+// Probe optional records with HEAD. Never interpret a timeout as a missing record.
+async function optionalRecord(name:string) {
+  const db=store()
+  const read=async()=>await db.getMetadata(name) ? db.getWithMetadata(name,{type:"text"}) : null
+  let timer:ReturnType<typeof setTimeout>|undefined
+  try {return await Promise.race([read(),new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error("Storage unavailable")),6000)})])}
+  finally{clearTimeout(timer)}
+}
 const key = () => Buffer.from(process.env.MAJA_STORE_SECRET || "", "base64url");
 export const configured = () => key().length === 32;
 
@@ -94,7 +103,7 @@ async function increment(name: string, limit: number, eventKey?: string, initial
     // An earlier read is valid only if its conditional write wins. Re-read
     // on conflict, including two workers racing to create the first ledger.
     const prior = i === 0 && initial !== undefined
-      ? initial : await target.getWithMetadata(name, { type: "text" });
+      ? initial : name==="chat-insights/current" ? await optionalRecord(name) : await target.getWithMetadata(name, { type: "text" });
     const usage = prior && JSON.parse(prior.data);
     if (prior && (!usage || typeof usage.day !== "string" || usage.day > day))
       throw new Error("Invalid quota date");
@@ -151,7 +160,7 @@ export function updateReview(ref:string, change:(old?:Review)=>Review|undefined)
 // and strong reads without mixing catalogue data into the conversation ledger.
 export async function teamRead<T>(id:string) {
   const name='team/v1/'+id;
-  const record=await store().getWithMetadata(name,{type:'text'});
+  const record=await (id==='state' ? store().getWithMetadata(name,{type:'text'}) : optionalRecord(name));
   return record ? {value:open<T>(name,record.data),etag:record.etag}:null;
 }
 export async function teamWrite(id:string,value:unknown,etag?:string) {

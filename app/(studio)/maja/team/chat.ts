@@ -117,7 +117,7 @@ export async function mobileChat(b: Record<string, unknown>) {
   if (b.op === "chat.list") {
     const [page, stored] = await Promise.all([
       socialInbox(null),
-      cache().catch(() => null),
+      Promise.race([cache().catch(() => null), new Promise<null>(resolve=>setTimeout(()=>resolve(null),1800))]),
     ]);
     return ok({
       ...page,
