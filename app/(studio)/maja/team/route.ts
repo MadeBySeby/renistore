@@ -1,3 +1,4 @@
+import { mobileChat } from "./chat";
 import { NextRequest, NextResponse, after } from "next/server";
 import { createHmac, randomUUID } from "node:crypto";
 import {
@@ -132,6 +133,10 @@ export async function POST(req: NextRequest) {
     check(raw.length <= 2500000, 413);
     const b = JSON.parse(raw) as Record<string, unknown>;
     check(b && typeof b === "object");
+    if (typeof b.op === "string" && b.op.startsWith("chat.")) {
+      const result = await mobileChat(b);
+      return json(result.body, result.status);
+    }
     if (b.op === "inbox") {
       const until = String(Date.now() + 30000);
       return json({

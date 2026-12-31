@@ -18,7 +18,7 @@ export default function Privacy() {
         <div><a href="#ka" lang="ka">ქართული</a> · <a href="#en">English</a></div>
       </div>
       <section id="ka" lang="ka">
-        <small>26 დეკემბერი, 2026</small>
+        <small>31 დეკემბერი, 2026</small>
         <h1>კონფიდენციალურობა</h1>
         <p>აქ აღწერილია, როგორ ამუშავებს „მაჯა“ თქვენს ინფორმაციას, როცა საათის შესახებ გვწერთ Facebook-ზე ან Instagram-ზე.</p>
         <h2>რას ვინახავთ და რატომ</h2>
@@ -26,10 +26,10 @@ export default function Privacy() {
         <p>სისტემა ამზადებს პასუხებს გავრცელებულ კითხვებზე. როცა საათის ამოცნობაა საჭირო, ფოტოს გუნდის წევრი ამოწმებს. გთხოვთ, გამოგვიგზავნოთ მხოლოდ საათის ფოტო, პირადი დოკუმენტებისა და საბანკო მონაცემების გარეშე.</p>
         <h2>ვის აქვს წვდომა</h2>
         <p>მიმოწერას Meta-ს სერვისებით ვიღებთ. გუნდის სამუშაო სივრცეში მიმოწერა და ფოტოები დაშიფრულად ინახება Netlify-ზე. ელფოსტით მიღებულ შეტყობინებაში ვუთითებთ მოვლენის ტიპსა და დაცულ ბმულს. საათის მოსაძებნად გუნდის წევრმა შეიძლება შეინახოს ფოტო და გამოიყენოს ის Pinduoduo-ს სურათით ძიების ფუნქციაში.</p>
-        <p>დაკავშირებული ანგარიშების შეტყობინებების სანახავად და პასუხების გასაგზავნად ვიყენებთ Zernio-ს. მას შეუძლია დაამუშაოს და შეინახოს მიმოწერის ისტორიაც, მათ შორის გამგზავნის სახელი, ანგარიშის იდენტიფიკატორები და დანართები. ამ მიმოწერის ნახვისას „მაჯა“ ცალკე ასლს არ ინახავს და ტექსტს OpenAI-ს არ გადასცემს. წაშლის მოთხოვნისას Zernio-ში შენახულ მონაცემებსაც შევამოწმებთ.</p>
+        <p>დაკავშირებული ანგარიშების შეტყობინებების სანახავად და პასუხების გასაგზავნად ვიყენებთ Zernio-ს. მას შეუძლია დაამუშაოს და შეინახოს მიმოწერის ისტორიაც, მათ შორის გამგზავნის სახელი, ანგარიშის იდენტიფიკატორები და დანართები. ჩატების ნახვისას „მაჯა“ მიმოწერის ცალკე ასლს არ ინახავს. წაშლის მოთხოვნისას Zernio-ში შენახულ მონაცემებსაც შევამოწმებთ.</p>
         <h2>ჩატში პასუხის მომზადება</h2>
         <p>მისალმებას და ზოგად კითხვებს ჩამოსვლის ვადისა და შეკვეთის წესის შესახებ შეიძლება ავტომატურად ვუპასუხოთ წინასწარ დაწერილი ტექსტით. განმეორებითი პასუხების თავიდან ასაცილებლად დროებით ვინახავთ შეტყობინების იდენტიფიკატორებიდან მიღებულ კოდს. ეს ჩანაწერი ტექსტს არ შეიცავს.</p>
-        <p>გუნდის წევრს შეუძლია პასუხის მონახაზის მისაღებად OpenAI-ს გადასცეს არჩეული ჩატის ბოლო ოთხი შეტყობინების ტექსტი, თითოეულიდან მაქსიმუმ 400 სიმბოლო. არ ვურთავთ ფოტოებს, პროფილის სახელს ან ანგარიშის ნომერს. ვფარავთ ტელეფონის ნომრებისა და ელფოსტის გავრცელებულ ფორმატებს. ტექსტში სხვა პირადი მონაცემები შეიძლება დარჩეს. მონახაზს გაგზავნამდე ადამიანი ამოწმებს.</p>
+        <p>გუნდის წევრს შეუძლია პასუხის მონახაზის ან ჩატის სტატუსის შესაფასებლად OpenAI-ს გადასცეს არჩეული ჩატის ბოლო ოთხი შეტყობინების ტექსტი, თითოეულიდან მაქსიმუმ 400 სიმბოლო. არ ვურთავთ ფოტოებს, პროფილის სახელს ან ანგარიშის ნომერს. ვფარავთ ტელეფონის ნომრებისა და ელფოსტის გავრცელებულ ფორმატებს. ტექსტში სხვა პირადი მონაცემები შეიძლება დარჩეს. მონახაზს გაგზავნამდე ადამიანი ამოწმებს. თუ გუნდის წევრი ავტომატურ შეფასებას ჩართავს, აპი ხუთი წუთის შემდეგ აქტიურ მიმოწერას იმავე წესით აფასებს. ვინახავთ მხოლოდ სტატუსის კოდს, დროსა და კოდირებულ იდენტიფიკატორებს. AI გაყიდვას არ ადასტურებს.</p>
         <p>თუ კითხვა გაურკვეველია ან გუნდის ჩართვაა საჭირო, შეტყობინებას ვნიშნავთ გადასამოწმებლად. ელფოსტით იგზავნება მხოლოდ მიზეზი და ბმული, რომლის გასახსნელად ავტორიზაციაა საჭირო. სტატუსის, დროისა და კოდირებული იდენტიფიკატორების ჩანაწერებს 30 დღის შემდეგ მომდევნო განახლებისას ვშლით. გუნდის ბრაუზერში წაკითხვის ნიშნებისთვის ინახება კოდები, მიმოწერის ტექსტის გარეშე.</p>
         <h2>საათის ამოცნობა ფოტოთი</h2>
         <p>გუნდის წევრს შეუძლია საათის ფოტო მოდელისა და საძიებო სიტყვების დასადგენად OpenAI-ს გადასცეს. ვაგზავნით მხოლოდ შერჩეულ ფოტოს, ფაილის მეტამონაცემების გარეშე. ფოტოზე ხილული ტექსტიც ჩანს, ამიტომ გთხოვთ კადრში მხოლოდ საათი მოაქციოთ. მიმოწერას და ანგარიშის მონაცემებს ცალკე არ ვაგზავნით. შედეგს გუნდის წევრი ამოწმებს.</p>
@@ -39,7 +39,7 @@ export default function Privacy() {
         <p>თქვენი მონაცემების სანახავად, შესასწორებლად ან წასაშლელად მოგვწერეთ Instagram-ზე <Contact />. მიუთითეთ, სად მოგვწერეთ და დაახლოებით როდის. შესაძლოა, მოთხოვნის თავდაპირველი ანგარიშიდან დადასტურება გთხოვოთ. წაშლა ეხება „მაჯას“ ასლებს. Meta-სა და სხვა პლატფორმებზე შენახული ასლები ცალკე იმართება.</p>
       </section>
       <section id="en" lang="en">
-        <small>26 December 2026</small>
+        <small>31 December 2026</small>
         <h1>Privacy policy</h1>
         <p>This notice describes how Maja uses information when you ask us about watches on Facebook or Instagram.</p>
         <h2>Information we use</h2>
@@ -47,10 +47,10 @@ export default function Privacy() {
         <p>Rules help prepare answers to common questions. Our team reviews photos to identify watches. Please send only the watch image, without personal documents or payment information.</p>
         <h2>Access and sharing</h2>
         <p>We receive messages through Meta. The team inbox stores encrypted conversations and photos on Netlify. Email alerts include an event type and a private inbox link. To find a watch, a team member may save a photo and submit it to Pinduoduo’s image search.</p>
-        <p>We use Zernio to view messages from connected accounts and send replies. Zernio may process and store chat history, including sender names, account identifiers and attachments. Viewing these chats does not save another copy in Maja or send the text to OpenAI. We also check Zernio when you request deletion.</p>
+        <p>We use Zernio to view messages from connected accounts and send replies. Zernio may process and store chat history, including sender names, account identifiers and attachments. Viewing these chats does not save another copy of the messages in Maja. We also check Zernio when you request deletion.</p>
         <h2>Chat replies</h2>
         <p>We may automatically respond to greetings and general questions about delivery and ordering with fixed text. To prevent repeat replies we temporarily keep an opaque key derived from message identifiers, without message text.</p>
-        <p>A team member can request a draft from OpenAI using up to four recent messages in the selected chat, limited to 400 characters each. We exclude photos, profile names and account IDs, and mask common phone and email formats. Other personal details in the text may remain. A person reviews the draft before sending.</p>
+        <p>A team member can request a draft or a status assessment from OpenAI using up to four recent messages in the selected chat, limited to 400 characters each. We exclude photos, profile names and account IDs, and mask common phone and email formats. Other personal details in the text may remain. A person reviews the draft before sending. If a team member enables automatic assessments, the app evaluates active conversations after five minutes with the same limits. We retain only the category, timestamps and opaque references. AI cannot confirm a sale.</p>
         <p>We flag unclear messages and requests needing human review. Email alerts include only the reason and a link requiring sign-in. We discard status records with timestamps and hashed references on the first update after 30 days. Read markers on team devices use opaque references without message text.</p>
         <h2>Watch identification</h2>
         <p>A team member can send a selected watch photo to OpenAI to suggest a model and search terms for review. We strip file metadata and send only the image, without separate chat or account fields. Visible text is part of the photo. Please crop it to the watch.</p>

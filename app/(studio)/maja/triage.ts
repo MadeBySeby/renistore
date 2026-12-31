@@ -9,6 +9,7 @@ export type Review = {
   after?: string;
   reason?: Reason;
   done?: boolean;
+  sold?: boolean;
   mail?: "pending" | "sent" | "failed";
   claim?: string;
 };

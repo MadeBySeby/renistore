@@ -22,7 +22,7 @@ what it shows. Never claim an order, transfer, lookup or payment occurred. Refer
 and payment questions to the team. Never request contact, card, account or private data.
 No links. Don't facilitate counterfeit trade. Do not reproduce redacted details.`;
 
-function minimize(text: string) {
+export function minimize(text: string) {
   return text.replace(/(?:https?:\/\/|www\.)\S+|\S+@\S+|@[\w.]+/giu, "[hidden]")
     .replace(/(?:\+?\d[\s().-]*){6,}/g, "[hidden] ")
     .replace(/\s+/g, " ").trim().slice(0, 400);

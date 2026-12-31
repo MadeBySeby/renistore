@@ -71,6 +71,7 @@ export async function readImage(id: string) {
 export const dailyLookupLimit = 20;
 export const reserveLookup = () => reserve("watch-lookups/current", dailyLookupLimit);
 export const reserveDraft = () => reserve("chat-drafts/current", 50);
+export const reserveInsight = () => reserve("chat-insights/current", 50);
 // Keep only today's opaque deduplication keys. Never store message text in this ledger.
 const faqLedger = "faq-sends/current";
 export const readFaqQuota = () => store().getWithMetadata(faqLedger, { type: "text" });

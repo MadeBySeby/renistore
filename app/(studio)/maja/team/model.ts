@@ -122,7 +122,7 @@ export function change(
         version: (p?.version ?? 0) + 1,
         updated: now,
         name: field(b.name, 100, true),
-        seller: field(b.seller, 100, true),
+        seller: field(b.seller ?? "", 100),
         link: url(b.link),
         box: b.box,
         description: field(b.description, 1000),
