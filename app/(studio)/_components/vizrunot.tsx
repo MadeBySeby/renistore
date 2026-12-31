@@ -34,7 +34,7 @@ export function VizrunotSpotlight({ locale }: Props) {
       <div className="spotlight-label">
         <Image src="/studio-assets/vizrunot/icon.svg" width={44} height={44} alt="" unoptimized />
         <div>
-          <span>{vizrunotCopy[locale].latest} · {studioCopy[locale].types.webMobile}</span>
+          <span>{vizrunot.highlight[locale]}</span>
           <strong>{vizrunot.title}</strong>
         </div>
         <FiArrowUpRight aria-hidden="true" />
@@ -55,7 +55,12 @@ export function VizrunotCase({ locale }: Props) {
           <h1>{vizrunot.title}</h1>
           <p>{copy.intro}</p>
           <p>{vizrunot.description[locale]}</p>
-          <a className="studio-button" href="https://vizrunot.ge/">{copy.visit} <FiArrowUpRight aria-hidden="true" /></a>
+          <div className="studio-about-links">
+            <a className="studio-button" href={vizrunot.appStore}>
+              {studioCopy[locale].actions.appStore} <FiArrowUpRight aria-hidden="true" />
+            </a>
+            <a className="studio-link" href="https://vizrunot.ge/">{copy.visit}</a>
+          </div>
         </div>
         <VizrunotScreens locale={locale} eager fullSize />
       </header>

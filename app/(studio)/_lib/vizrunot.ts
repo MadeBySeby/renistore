@@ -4,7 +4,8 @@ export const vizrunot = {
   id: "vizrunot",
   title: "Vizrunot.ge",
   category: "webMobile",
-  current: "work",
+  highlight: { en: "Now on the App Store", ka: "უკვე App Store-შია" },
+  appStore: "https://apps.apple.com/app/vizrunot/id6853055856",
   description: {
     en: "A place for neighbours to care for street animals together. I built the website, iOS app and backend, including a private group chat for each animal.",
     ka: "ვიზრუნოთ მეზობლებს ქუჩის ცხოველებზე ერთად ზრუნვაში ეხმარება. შევქმენი ვებსაიტი, iOS აპი და სერვერული ნაწილი. თითოეული ცხოველის მომვლელებს საკუთარი დახურული ჩატი აქვთ.",
@@ -15,23 +16,21 @@ export const vizrunot = {
 
 export const vizrunotCopy = {
   en: {
-    latest: "Latest project",
     visit: "Visit vizrunot.ge",
     intro: "Has anyone fed Buba today? A neighbour who stops by can log food or water, check when someone last saw him and talk to the people who look after him.",
     screens: "Vizrunot’s story feed and the group chat for Buba, a neighbourhood dog",
-    timeline: "I’m building Vizrunot for neighbours who look after street animals in Georgia. I designed the web and iOS apps, built the database and added real-time chat and photo uploads.",
+    timeline: "I built Vizrunot for neighbours who care for street animals in Georgia. I launched the website and published the iOS app on the App Store. I also built the database, real-time chat and photo uploads.",
     ios: "Vizrunot on iOS",
-    releaseStatus: "The iOS app is under review for the App Store. I’ll add the download link here once it’s available. The screenshots show sample data.",
+    releaseStatus: "Vizrunot is now available on the App Store. The screenshots show sample data.",
     shots: ["Requests for food, water and foster care in Tbilisi", "Neighbours planning Buba’s next meal in the group chat", "Instagram Story card asking for food for Buba"],
   },
   ka: {
-    latest: "ახალი პროექტი",
     visit: "გახსენი vizrunot.ge",
     intro: "დღეს ბუბას ვინმემ აჭამა? მეზობელს შეუძლია მონიშნოს, რომ ბუბას აჭამა ან წყალი დაუტოვა, ნახოს, ბოლოს როდის შეხვდნენ მას და გაესაუბროს სხვა მომვლელებს.",
     screens: "ვიზრუნოთის ამბები და უბნის ძაღლის, ბუბას, მომვლელების ჯგუფური ჩატი",
-    timeline: "ვქმნი პლატფორმას მათთვის, ვინც საქართველოში ქუჩის ცხოველებზე ზრუნავს. დავაპროექტე ვებსაიტი და iOS აპი, ავაწყვე მონაცემთა ბაზა და დავამატე ჩატი და ფოტოების ატვირთვის ფუნქცია.",
+    timeline: "„ვიზრუნოთ“ მათთვის შევქმენი, ვინც საქართველოში ქუჩის ცხოველებზე ზრუნავს. ავაწყვე ვებსაიტი და მონაცემთა ბაზა, დავამატე ჯგუფური ჩატი და ფოტოების ატვირთვის ფუნქცია. iOS აპი App Store-ში გამოვაქვეყნე.",
     ios: "ვიზრუნოთ iOS-ზე",
-    releaseStatus: "Apple ახლა iOS აპს განიხილავს. როგორც კი აპი App Store-ში გამოჩნდება, ჩამოტვირთვის ბმულს აქ დავამატებ. სურათებზე ნაჩვენებია საცდელი მონაცემები.",
+    releaseStatus: "„ვიზრუნოთ“ უკვე ხელმისაწვდომია App Store-ში. სურათებზე ნაჩვენებია საცდელი მონაცემები.",
     shots: ["დახმარების გვერდი თბილისში საკვების, წყლისა და დროებითი თავშესაფრის მოთხოვნებით", "ბუბას ზრუნვის ჯგუფში მეზობლები თანხმდებიან, ვინ რას გააკეთებს", "ბუბასთვის საკვების თხოვნის ბარათი Instagram-ის სთორისთვის"],
   },
 };
