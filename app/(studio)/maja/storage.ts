@@ -145,3 +145,18 @@ export function updateReview(ref:string, change:(old?:Review)=>Review|undefined)
   writing.set(reviewName,attempt.then(()=>{},()=>{}));
   return attempt;
 }
+
+// Separate records for the mobile team. Reuse the inbox's authenticated encryption
+// and strong reads without mixing catalogue data into the conversation ledger.
+export async function teamRead<T>(id:string) {
+  const name='team/v1/'+id;
+  const record=await store().getWithMetadata(name,{type:'text'});
+  return record ? {value:open<T>(name,record.data),etag:record.etag}:null;
+}
+export async function teamWrite(id:string,value:unknown,etag?:string) {
+  const name='team/v1/'+id;
+  return (await store().set(name,seal(name,value),etag?{onlyIfMatch:etag}:{onlyIfNew:true})).modified;
+}
+export async function removeTeamImage(id:string) {
+  await store().delete('team/v1/image/'+id);
+}
