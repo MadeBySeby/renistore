@@ -21,6 +21,7 @@ export type Order = {
   id: string;
   version: number;
   customer: string;
+  customerInfo?: string;
   product: string;
   model: string;
   link: string;
@@ -155,6 +156,7 @@ export function change(
         id,
         version: (o?.version ?? 0) + 1,
         customer: field(b.customer, 120, true),
+        customerInfo: field(b.customerInfo ?? o?.customerInfo ?? "", 600),
         price: amount(b.price),
         note: field(b.note, 600),
         paid: b.paid,

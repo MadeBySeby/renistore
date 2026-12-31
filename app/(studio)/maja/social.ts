@@ -27,6 +27,7 @@ type Conversation = {
   platform: string;
   id: string | null;
   participantName: string | null;
+  participantUsername?: string | null;
   lastMessage: string | null;
   updatedTime: string;
 };
@@ -63,6 +64,11 @@ async function read<T>(path: string) {
 const stamp = (s?: string) => Date.parse(s ?? "") || 0;
 const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 32);
 export const reference = (t: Target) => hash(t.accountId + "/" + t.id);
+// Internal test conversations, scoped to the connected account. Never match by display name.
+const skipped = new Set([
+  "4f13efbe090e135e8fe33ad9aed45660",
+  "c67826f49091c25e53cda6a7a9b5b007",
+]);
 const safeId = (id: unknown): id is string => typeof id === "string" && /^[\w-]{1,128}$/.test(id);
 
 // Only the exact Page ID from the existing Meta setup may provide Messenger inboxes.
@@ -91,7 +97,7 @@ function issue(target: Target) {
   return body + "." + sign(body);
 }
 async function resolve(ref: string, handle: string, lookup = account): Promise<Target | null> {
-  if (!socialEnabled() || typeof handle !== "string" || handle.length > 800) return null;
+  if (!socialEnabled() || skipped.has(ref) || typeof handle !== "string" || handle.length > 800) return null;
   const [body, signature, extra] = handle.split(".");
   if (!body || !signature || extra !== undefined || !equal(sign(body), signature)) return null;
   const t = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
@@ -214,8 +220,12 @@ export async function socialInbox(focus: string | null) {
       const threads = page.data.flatMap(t => {
         if (t.accountId !== accountId || t.platform !== platform || !safeId(t.id)) return [];
         const target = { accountId, platform, id: t.id };
+        const ref = reference(target);
+        if (skipped.has(ref)) return [];
+        const username = t.participantUsername?.trim().replace(/^@/, "") ?? "";
         return [{
-          target, ref: reference(target), handle: issue(target), channel,
+          target, ref, handle: issue(target), channel,
+          username: /^[a-zA-Z0-9._-]{1,64}$/.test(username) ? username : undefined,
           name: t.participantName || channel, preview: t.lastMessage?.slice(0, 180) || "",
           at: stamp(t.updatedTime),
         }];
@@ -231,8 +241,8 @@ export async function socialInbox(focus: string | null) {
   return {
     channels: sources.map(({ channel, state }) => ({ channel, state })),
     reviewError: queue === null,
-    rows: rows.map(({ ref, handle, channel, name, preview, at }) => ({
-      ref, handle, channel, name, preview, at, review:queue?.[ref],
+    rows: rows.map(({ ref, handle, channel, name, username, preview, at }) => ({
+      ref, handle, channel, name, username, preview, at, review:queue?.[ref],
     })),
     history: selected ? await history(selected.target).catch(() => null) : null,
     checked: Date.now(), manual: sendingEnabled(), gpt: draftsEnabled(), faq: faqEnabled(),
@@ -273,6 +283,7 @@ export async function verifiedTarget(platform: string, accountId: string, id: st
   const source = accounts().find(a => a.platform === platform);
   if (!source || !safeId(id) || !safeId(accountId) || (await account(source)) !== accountId) return null;
   const target = { platform: source.platform, accountId, id };
+  if (skipped.has(reference(target))) return null;
   return { target, chat: await history(target) };
 }
 export function sendFaq(target: Target, text: string, eventKey: string) {
