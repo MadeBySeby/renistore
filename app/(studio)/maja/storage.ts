@@ -80,6 +80,7 @@ export async function readImage(id: string) {
 export const dailyLookupLimit = 20;
 export const reserveLookup = () => reserve("watch-lookups/current", dailyLookupLimit);
 export const reserveDraft = () => reserve("chat-drafts/current", 50);
+export const reserveTerminal = () => reserve("terminal-help/current", 15);
 export const reserveInsight = () => reserve("chat-insights/current", 50);
 // Keep only today's opaque deduplication keys. Never store message text in this ledger.
 const faqLedger = "faq-sends/current";
@@ -103,7 +104,7 @@ async function increment(name: string, limit: number, eventKey?: string, initial
     // An earlier read is valid only if its conditional write wins. Re-read
     // on conflict, including two workers racing to create the first ledger.
     const prior = i === 0 && initial !== undefined
-      ? initial : name==="chat-insights/current" ? await optionalRecord(name) : await target.getWithMetadata(name, { type: "text" });
+      ? initial : (name==="chat-insights/current" || name==="terminal-help/current") ? await optionalRecord(name) : await target.getWithMetadata(name, { type: "text" });
     const usage = prior && JSON.parse(prior.data);
     if (prior && (!usage || typeof usage.day !== "string" || usage.day > day))
       throw new Error("Invalid quota date");

@@ -43,6 +43,7 @@ export type TeamEvent = {
   actor: string;
 };
 export type State = {
+  terminal?: import("./purchases").Ticket[];
   products: Product[];
   orders: Order[];
   events: TeamEvent[];

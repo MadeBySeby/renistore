@@ -1,4 +1,15 @@
-import { purchaseQueue } from "./purchases";
+import {
+  purchaseQueue,
+  terminalQueue,
+  visibleTickets,
+  updateTicket,
+  testTicket,
+  repairTicket,
+  fromDevice,
+  type Repair,
+  type Ticket,
+} from "./purchases";
+import { diagnose } from "./terminal-ai";
 import { mobileChat } from "./chat";
 import { NextRequest, NextResponse, after } from "next/server";
 import { createHmac, randomUUID } from "node:crypto";
@@ -82,10 +93,102 @@ async function notify(event: TeamEvent) {
   )
     console.warn("Maja push not accepted");
 }
+function terminalAuth(req: NextRequest) {
+  const [owner] = keys();
+  check(onNetlify() && configured() && owner, 503);
+  check(
+    equal(
+      req.headers.get("authorization") || "",
+      "Bearer " + mac(owner, "maja/purchases/mi9t/terminal/v2"),
+    ),
+    401,
+  );
+}
+async function terminalAlert(t: Ticket) {
+  if (t.test) return;
+  const body =
+    t.status === "verification"
+      ? "საჭიროა დადასტურება. შეამოწმე Xiaomi."
+      : t.status === "options"
+        ? "აირჩიე საათის ვარიანტი Xiaomi-ზე."
+        : t.status === "payment"
+          ? "გადაამოწმე გადახდა ოფიციალურ აპში."
+          : "საათის შესაძენად საჭიროა შენი ჩარევა. გახსენი „მაჯა“.";
+  const devices = (await teamRead<Device[]>("devices"))?.value || [];
+  const messages = devices
+    .filter((d) => Date.now() - d.at < 90 * 86400000)
+    .map((d) => ({
+      to: d.token,
+      title: "მაჯა · Xiaomi",
+      body,
+      sound: "default",
+      channelId: "orders",
+      data: { tab: "orders" },
+    }));
+  if (!messages.length) return;
+  const r = await fetch("https://exp.host/--/api/v2/push/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(messages),
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!r.ok) throw new Error("push");
+}
+
+// The restricted device can only advance a valid ticket, never create a
+// product, edit an order, call AI or return a team snapshot.
+async function terminalMutation(b: Record<string, unknown>, actor?: string) {
+  const id = identifier(b.id);
+  const task = randomUUID();
+  let action: Repair | undefined;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const snap = await teamRead<State>("state");
+    check(snap, 409);
+    const s = snap.value;
+    let t: Ticket | null;
+    if (!actor) {
+      check(Object.keys(b).length === 2 && typeof b.status === "string");
+      const old = visibleTickets(s).find((x) => x.id === id);
+      if (old && old.status === b.status) return json({ ok: true });
+      t = fromDevice(s, id, b.status, Date.now());
+    } else if (b.op === "purchase.test") {
+      t = testTicket(s, id, task, Date.now());
+    } else {
+      const ticket = visibleTickets(s).find((x) => x.id === id);
+      check(ticket && ticket.at === b.at, 409);
+      action = action || (await diagnose(ticket));
+      t = repairTicket(ticket, action, task, Date.now());
+    }
+    check(t, 409);
+    const state = updateTicket(s, t);
+    check(JSON.stringify(state).length < 3000000, 413);
+    if (await teamWrite("state", state, snap.etag)) {
+      if (!actor && t.status !== "opening" && !t.test) {
+        const alert = t;
+        after(() =>
+          terminalAlert(alert).catch(() =>
+            console.warn("Terminal push failed"),
+          ),
+        );
+      }
+      return json(
+        actor ? { ...state, actor, ai: watchLookupEnabled() } : { ok: true },
+      );
+    }
+  }
+  throw new Invalid(409);
+}
 export async function GET(req: NextRequest) {
   try {
     // Read-only device credential. It cannot authenticate to auth(), including POST.
     const params = req.nextUrl.searchParams;
+    if (params.get("view") === "terminal") {
+      terminalAuth(req);
+      const state = (await teamRead<State>("state"))?.value || empty();
+      if (params.get("since") === String(state.revision))
+        return new Response(null, { status: 204, headers });
+      return json(terminalQueue(state, Date.now()));
+    }
     if (params.get("view") === "purchases") {
       const [owner] = keys();
       check(onNetlify() && configured() && owner, 503);
@@ -145,6 +248,19 @@ export async function GET(req: NextRequest) {
 }
 export async function POST(req: NextRequest) {
   try {
+    if (req.nextUrl.searchParams.get("view") === "terminal") {
+      terminalAuth(req);
+      check(
+        req.headers.get("content-type")?.startsWith("application/json"),
+        415,
+      );
+      check(Number(req.headers.get("content-length")) <= 200, 413);
+      const raw = await req.text();
+      check(raw.length <= 200, 413);
+      const body = JSON.parse(raw);
+      check(body && typeof body === "object" && !Array.isArray(body));
+      return await terminalMutation(body);
+    }
     const actor = auth(req);
     check(req.headers.get("content-type")?.startsWith("application/json"), 415);
     check(Number(req.headers.get("content-length")) <= 2500000, 413);
@@ -152,6 +268,8 @@ export async function POST(req: NextRequest) {
     check(raw.length <= 2500000, 413);
     const b = JSON.parse(raw) as Record<string, unknown>;
     check(b && typeof b === "object");
+    if (b.op === "purchase.test" || b.op === "purchase.help")
+      return await terminalMutation(b, actor);
     if (typeof b.op === "string" && b.op.startsWith("chat.")) {
       const result = await mobileChat(b);
       return json(result.body, result.status);
