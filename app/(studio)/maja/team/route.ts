@@ -164,7 +164,11 @@ async function terminalMutation(b: Record<string, unknown>, actor?: string) {
       if (old && old.status === b.status) return json({ ok: true });
       t = fromDevice(s, id, b.status, Date.now());
     } else if (b.op === "purchase.test") {
-      t = testTicket(s, id, task, Date.now(), b.variant);
+      check(
+        s.products.some((p) => p.id === id && p.version === b.productVersion),
+        409,
+      );
+      t = testTicket(s, id, task, Date.now(), b.position);
     } else {
       const ticket = visibleTickets(s).find((x) => x.id === id);
       check(ticket && ticket.at === b.at, 409);

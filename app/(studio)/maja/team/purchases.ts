@@ -1,4 +1,4 @@
-import type { State } from "./model";
+import type { State, Variant } from "./model";
 
 // The assistant only needs an opaque order ID and enough to review one product.
 // Never forward entire share URLs, customer data, order notes or retail prices.
@@ -68,7 +68,7 @@ export type Ticket = {
   at: number;
   status: DeviceStatus;
   productVersion?: number;
-  variant?: string;
+  variant?: Variant;
   repair?: Repair;
   reason?: Failure;
 };
@@ -119,7 +119,7 @@ export function terminalQueue(s: State, now: number) {
     const t = tickets.find((t) => !t.test && t.target === o.id);
     return {
       ...o,
-      variant: s.orders.find((x) => x.id === o.id)?.variant || "",
+      variant: s.orders.find((x) => x.id === o.id)?.variant || null,
       id: t?.id || o.id,
       repair: t?.repair || "",
       test: false,
@@ -132,7 +132,7 @@ export function terminalQueue(s: State, now: number) {
     orders.push({
       id: t.id,
       model: p.name,
-      variant: t.variant || "",
+      variant: t.variant || null,
       box: p.box,
       link: purchaseLink(p.link),
       repair: t.repair || "",
@@ -148,16 +148,13 @@ export function testTicket(
   target: string,
   id: string,
   now: number,
-  variant: unknown = "",
+  position?: unknown,
 ): Ticket | null {
   const product = s.products.find((p) => p.id === target);
-  if (
-    !product ||
-    typeof variant !== "string" ||
-    (variant && !product.variants?.includes(variant)) ||
-    !purchaseLink(product.link)
-  )
-    return null;
+  if (!product || !purchaseLink(product.link)) return null;
+  const pos = position ?? product.defaultPosition ?? 0;
+  const variant = product.variants?.find((x) => x.position === pos);
+  if (pos !== 0 && !variant) return null;
   const prior = visibleTickets(s).find((t) => t.test && t.target === target);
   if (
     prior &&

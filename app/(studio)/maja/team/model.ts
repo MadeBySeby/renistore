@@ -1,8 +1,10 @@
+export type Variant = { position: number; label: string; match: string };
 export type Product = {
+  variants?: Variant[];
+  defaultPosition?: number;
   id: string;
   version: number;
   name: string;
-  variants?: string[];
   seller: string;
   link: string;
   description: string;
@@ -19,6 +21,7 @@ export const stages = [
   "cancelled",
 ] as const;
 export type Order = {
+  variant?: Variant;
   id: string;
   version: number;
   customer: string;
@@ -31,7 +34,6 @@ export type Order = {
   box: Product["box"];
   price: string;
   note: string;
-  variant?: string;
   paid: boolean;
   halfPaid?: boolean;
   stage: (typeof stages)[number];
@@ -97,14 +99,29 @@ function url(v: unknown) {
   );
   return link;
 }
-function options(v: unknown) {
+function options(v: unknown, defaultChoice: unknown) {
   check(Array.isArray(v) && v.length <= 24);
-  const items = v.map((x) => field(x, 80, true));
+  const variants: Variant[] = v.map((x) => {
+    check(
+      x && Number.isInteger(x.position) && x.position > 0 && x.position <= 24,
+    );
+    const label = field(x.label, 60, true),
+      match = field(x.match ?? "", 80);
+    check(!/[\r\n]/.test(label + match));
+    return { position: x.position, label, match };
+  });
+  check(new Set(variants.map((x) => x.position)).size === variants.length);
   check(
-    items.every((x) => !/[\r\n]/.test(x)) &&
-      new Set(items.map((x) => x.toLowerCase())).size === items.length,
+    new Set(variants.map((x) => x.label.toLowerCase())).size ===
+      variants.length,
   );
-  return items;
+  const def =
+    variants.length === 1 ? variants[0].position : (defaultChoice ?? 0);
+  check(
+    typeof def === "number" &&
+      (def === 0 || variants.some((x) => x.position === def)),
+  );
+  return { variants, defaultPosition: def };
 }
 export function change(
   old: State,
@@ -139,8 +156,10 @@ export function change(
         version: (p?.version ?? 0) + 1,
         updated: now,
         name: field(b.name, 100, true),
-        variants: options(
+        ...options(
           b.variants ?? (p?.link === b.link ? p?.variants : undefined) ?? [],
+          b.defaultPosition ??
+            (!b.variants && p?.link === b.link ? p?.defaultPosition : 0),
         ),
         seller: field(b.seller ?? "", 100),
         link: url(b.link),
@@ -174,6 +193,27 @@ export function change(
           customerChannel === "Instagram" ||
           customerChannel === "Messenger",
       );
+      // Preserve the supplier, URL and picked variant even if the catalog is edited.
+      // A different option must be selected explicitly, before the phone accepts the job.
+      let variant = o?.variant;
+      if (
+        !o ||
+        (b.position !== undefined && b.position !== (variant?.position ?? 0))
+      ) {
+        check(
+          p &&
+            (!o ||
+              (p.link === o.link &&
+                o.stage === "new" &&
+                !old.terminal?.some((t) => !t.test && t.target === id))),
+          409,
+        );
+        const pos = b.position ?? p.defaultPosition ?? 0;
+        variant = p.variants?.find((x) => x.position === pos);
+        check(variant || (!pos && !p.variants?.length));
+        if (b.productVersion !== undefined)
+          check(p.version === b.productVersion, 409);
+      }
       const original = o || {
         product: p!.id,
         model: p!.name,
@@ -191,7 +231,7 @@ export function change(
         customerInfo: field(b.customerInfo ?? o?.customerInfo ?? "", 600),
         price: amount(b.price),
         note: field(b.note, 600),
-        variant: field(b.variant ?? o?.variant ?? "", 80),
+        variant,
         paid: b.paid,
         halfPaid,
         stage: b.stage as Order["stage"],
