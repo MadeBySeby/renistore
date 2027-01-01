@@ -1,3 +1,4 @@
+import { purchaseQueue } from "./purchases";
 import { mobileChat } from "./chat";
 import { NextRequest, NextResponse, after } from "next/server";
 import { createHmac, randomUUID } from "node:crypto";
@@ -83,6 +84,23 @@ async function notify(event: TeamEvent) {
 }
 export async function GET(req: NextRequest) {
   try {
+    // Read-only device credential. It cannot authenticate to auth(), including POST.
+    const params = req.nextUrl.searchParams;
+    if (params.get("view") === "purchases") {
+      const [owner] = keys();
+      check(onNetlify() && configured() && owner, 503);
+      check(
+        equal(
+          req.headers.get("authorization") || "",
+          "Bearer " + mac(owner, "maja/purchases/mi9t/v1"),
+        ),
+        401,
+      );
+      const state = (await teamRead<State>("state"))?.value || empty();
+      if (params.get("since") === String(state.revision))
+        return new Response(null, { status: 204, headers });
+      return json(purchaseQueue(state));
+    }
     // The webview receives a short-lived handoff, never the operator's key.
     const ticket = req.headers.get("x-maja-handoff");
     if (ticket) {
