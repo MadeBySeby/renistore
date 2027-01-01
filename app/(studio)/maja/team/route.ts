@@ -27,6 +27,7 @@ import {
   check,
   empty,
   identifier,
+  options,
   Invalid,
   type State,
   type TeamEvent,
@@ -169,6 +170,9 @@ async function terminalMutation(b: Record<string, unknown>, actor?: string) {
         409,
       );
       t = testTicket(s, id, task, Date.now(), b.position);
+      // Allow a seller row to be tested before it is saved as a product default.
+      if (t && b.probe && b.position === 0)
+        t.variant = options([b.probe], 0).variants[0];
     } else {
       const ticket = visibleTickets(s).find((x) => x.id === id);
       check(ticket && ticket.at === b.at, 409);

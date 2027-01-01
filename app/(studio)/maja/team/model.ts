@@ -99,7 +99,7 @@ function url(v: unknown) {
   );
   return link;
 }
-function options(v: unknown, defaultChoice: unknown) {
+export function options(v: unknown, defaultChoice: unknown) {
   check(Array.isArray(v) && v.length <= 24);
   const variants: Variant[] = v.map((x) => {
     check(
