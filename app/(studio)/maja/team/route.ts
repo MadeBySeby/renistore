@@ -93,14 +93,22 @@ async function notify(event: TeamEvent) {
   )
     console.warn("Maja push not accepted");
 }
-function terminalAuth(req: NextRequest) {
+// Status submission is bound to one queued task and expires. A device
+// credential alone still cannot post to any endpoint.
+function reportToken(owner: string, id: string, expires: string) {
+  return (
+    expires + "." + mac(owner, "maja/terminal/status/" + id + "/" + expires)
+  );
+}
+function terminalAuth(req: NextRequest, id: string) {
   const [owner] = keys();
   check(onNetlify() && configured() && owner, 503);
+  const auth = req.headers.get("authorization") || "";
+  const until = /^Bearer (\d{13})\./.exec(auth)?.[1];
   check(
-    equal(
-      req.headers.get("authorization") || "",
-      "Bearer " + mac(owner, "maja/purchases/mi9t/terminal/v2"),
-    ),
+    until &&
+      Number(until) > Date.now() &&
+      equal(auth, "Bearer " + reportToken(owner, id, until)),
     401,
   );
 }
@@ -109,11 +117,15 @@ async function terminalAlert(t: Ticket) {
   const body =
     t.status === "verification"
       ? "საჭიროა დადასტურება. შეამოწმე Xiaomi."
-      : t.status === "options"
-        ? "აირჩიე საათის ვარიანტი Xiaomi-ზე."
-        : t.status === "payment"
-          ? "გადაამოწმე გადახდა ოფიციალურ აპში."
-          : "საათის შესაძენად საჭიროა შენი ჩარევა. გახსენი „მაჯა“.";
+      : t.status === "matched"
+        ? "ვარიანტი ემთხვევა. გადაამოწმე Xiaomi-ზე."
+        : t.status === "mismatch"
+          ? "შეამოწმე ფერი ან სამაჯური Xiaomi-ზე."
+          : t.status === "options"
+            ? "აირჩიე საათის ვარიანტი Xiaomi-ზე."
+            : t.status === "payment"
+              ? "გადაამოწმე გადახდა ოფიციალურ აპში."
+              : "საათის შესაძენად საჭიროა შენი ჩარევა. გახსენი „მაჯა“.";
   const devices = (await teamRead<Device[]>("devices"))?.value || [];
   const messages = devices
     .filter((d) => Date.now() - d.at < 90 * 86400000)
@@ -152,7 +164,7 @@ async function terminalMutation(b: Record<string, unknown>, actor?: string) {
       if (old && old.status === b.status) return json({ ok: true });
       t = fromDevice(s, id, b.status, Date.now());
     } else if (b.op === "purchase.test") {
-      t = testTicket(s, id, task, Date.now());
+      t = testTicket(s, id, task, Date.now(), b.variant);
     } else {
       const ticket = visibleTickets(s).find((x) => x.id === id);
       check(ticket && ticket.at === b.at, 409);
@@ -182,13 +194,6 @@ export async function GET(req: NextRequest) {
   try {
     // Read-only device credential. It cannot authenticate to auth(), including POST.
     const params = req.nextUrl.searchParams;
-    if (params.get("view") === "terminal") {
-      terminalAuth(req);
-      const state = (await teamRead<State>("state"))?.value || empty();
-      if (params.get("since") === String(state.revision))
-        return new Response(null, { status: 204, headers });
-      return json(terminalQueue(state, Date.now()));
-    }
     if (params.get("view") === "purchases") {
       const [owner] = keys();
       check(onNetlify() && configured() && owner, 503);
@@ -202,6 +207,17 @@ export async function GET(req: NextRequest) {
       const state = (await teamRead<State>("state"))?.value || empty();
       if (params.get("since") === String(state.revision))
         return new Response(null, { status: 204, headers });
+      if (params.get("format") === "2") {
+        const next = terminalQueue(state, Date.now());
+        const expires = String(Date.now() + 12 * 60000);
+        return json({
+          ...next,
+          orders: next.orders.map((o) => ({
+            ...o,
+            receipt: reportToken(owner, o.id, expires),
+          })),
+        });
+      }
       return json(purchaseQueue(state));
     }
     // The webview receives a short-lived handoff, never the operator's key.
@@ -249,7 +265,6 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     if (req.nextUrl.searchParams.get("view") === "terminal") {
-      terminalAuth(req);
       check(
         req.headers.get("content-type")?.startsWith("application/json"),
         415,
@@ -259,6 +274,7 @@ export async function POST(req: NextRequest) {
       check(raw.length <= 200, 413);
       const body = JSON.parse(raw);
       check(body && typeof body === "object" && !Array.isArray(body));
+      terminalAuth(req, identifier(body.id));
       return await terminalMutation(body);
     }
     const actor = auth(req);

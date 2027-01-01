@@ -12,7 +12,7 @@ export function purchaseLink(value: string) {
       ].includes(u.origin) ||
       u.username ||
       u.password ||
-      !/^\/goods2?\.html$/.test(u.pathname)
+      !/^\/goods[12]?\.html$/.test(u.pathname)
     )
       return null;
     const k = u.searchParams.has("ps") ? "ps" : "goods_id";
@@ -52,6 +52,8 @@ export type DeviceStatus =
   | "queued"
   | "opening"
   | "options"
+  | "matched"
+  | "mismatch"
   | "manual"
   | "verification"
   | "payment"
@@ -66,6 +68,7 @@ export type Ticket = {
   at: number;
   status: DeviceStatus;
   productVersion?: number;
+  variant?: string;
   repair?: Repair;
   reason?: Failure;
 };
@@ -73,6 +76,8 @@ const nextSteps: Record<DeviceStatus, DeviceStatus[]> = {
   queued: ["opening", "missing", "permission"],
   opening: [
     "options",
+    "matched",
+    "mismatch",
     "manual",
     "verification",
     "payment",
@@ -81,6 +86,8 @@ const nextSteps: Record<DeviceStatus, DeviceStatus[]> = {
     ...failures,
   ],
   options: ["verification", "payment"],
+  matched: ["verification", "payment"],
+  mismatch: ["verification", "payment"],
   payment: ["verification"],
   manual: ["verification", "payment"],
   verification: [],
@@ -112,6 +119,7 @@ export function terminalQueue(s: State, now: number) {
     const t = tickets.find((t) => !t.test && t.target === o.id);
     return {
       ...o,
+      variant: s.orders.find((x) => x.id === o.id)?.variant || "",
       id: t?.id || o.id,
       repair: t?.repair || "",
       test: false,
@@ -124,6 +132,7 @@ export function terminalQueue(s: State, now: number) {
     orders.push({
       id: t.id,
       model: p.name,
+      variant: t.variant || "",
       box: p.box,
       link: purchaseLink(p.link),
       repair: t.repair || "",
@@ -139,9 +148,16 @@ export function testTicket(
   target: string,
   id: string,
   now: number,
+  variant: unknown = "",
 ): Ticket | null {
   const product = s.products.find((p) => p.id === target);
-  if (!product || !purchaseLink(product.link)) return null;
+  if (
+    !product ||
+    typeof variant !== "string" ||
+    (variant && !product.variants?.includes(variant)) ||
+    !purchaseLink(product.link)
+  )
+    return null;
   const prior = visibleTickets(s).find((t) => t.test && t.target === target);
   if (
     prior &&
@@ -153,6 +169,7 @@ export function testTicket(
     id,
     target,
     productVersion: product.version,
+    variant,
     test: true,
     status: "queued",
     at: now,

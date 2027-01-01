@@ -2,6 +2,7 @@ export type Product = {
   id: string;
   version: number;
   name: string;
+  variants?: string[];
   seller: string;
   link: string;
   description: string;
@@ -30,6 +31,7 @@ export type Order = {
   box: Product["box"];
   price: string;
   note: string;
+  variant?: string;
   paid: boolean;
   halfPaid?: boolean;
   stage: (typeof stages)[number];
@@ -95,6 +97,15 @@ function url(v: unknown) {
   );
   return link;
 }
+function options(v: unknown) {
+  check(Array.isArray(v) && v.length <= 24);
+  const items = v.map((x) => field(x, 80, true));
+  check(
+    items.every((x) => !/[\r\n]/.test(x)) &&
+      new Set(items.map((x) => x.toLowerCase())).size === items.length,
+  );
+  return items;
+}
 export function change(
   old: State,
   b: Record<string, unknown>,
@@ -128,6 +139,9 @@ export function change(
         version: (p?.version ?? 0) + 1,
         updated: now,
         name: field(b.name, 100, true),
+        variants: options(
+          b.variants ?? (p?.link === b.link ? p?.variants : undefined) ?? [],
+        ),
         seller: field(b.seller ?? "", 100),
         link: url(b.link),
         box: b.box,
@@ -177,6 +191,7 @@ export function change(
         customerInfo: field(b.customerInfo ?? o?.customerInfo ?? "", 600),
         price: amount(b.price),
         note: field(b.note, 600),
+        variant: field(b.variant ?? o?.variant ?? "", 80),
         paid: b.paid,
         halfPaid,
         stage: b.stage as Order["stage"],
